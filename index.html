@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111614">
+  <title>Cherry Lab — 3D Cricket Ball</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><span class="logo">◉</span><strong>CHERRY<span class="accent">LAB</span></strong></div>
+    <div class="edition">TEST CRICKET <span> / </span> EQUIPMENT LAB</div>
+    <div class="live"><i></i> 3D VIEWPORT</div>
+  </header>
+  <main>
+    <section class="intro">
+      <div class="eyebrow">01 — THE RED BALL</div>
+      <h1>Every seam. <em>Every revolution.</em></h1>
+      <p>A procedural 3D study of the traditional red leather cricket ball.</p>
+    </section>
+    <div class="workspace">
+      <section class="viewport" aria-label="Interactive 3D ball preview">
+        <div class="view-top"><span id="modelName">01 / DUKES</span><span class="view-tag">PERSPECTIVE</span></div>
+        <canvas id="scene" aria-label="Red cricket ball. Drag to rotate; scroll to zoom."></canvas>
+        <div id="error" role="alert" hidden></div>
+        <div class="view-bottom"><span><i class="dot"></i> REAL-TIME RENDER</span><span>DRAG TO ORBIT · SCROLL TO ZOOM</span></div>
+        <div class="floor-shadow"></div>
+      </section>
+      <aside class="controls">
+        <div class="control-heading"><div><div class="eyebrow">CONFIGURATION</div><h2>Ball dynamics</h2></div><button id="reset" class="icon-button" title="Reset all controls" aria-label="Reset all controls">↺</button></div>
+        <fieldset>
+          <legend>00 / BALL TYPE</legend>
+          <label for="ballType">Test cricket ball</label>
+          <select id="ballType"><option value="dukes">Dukes — England</option><option value="sg">SG — India</option><option value="kookaburra">Kookaburra — Australia</option></select>
+          <p class="material-note" id="ballDescription">Prominent hand-stitched seam, deep burgundy leather.</p>
+        </fieldset>
+        <fieldset>
+          <legend>01 / MOTION</legend>
+          <div class="button-row"><button id="play" class="primary" aria-pressed="false">▶ &nbsp; Spin ball</button><button id="slow" aria-pressed="false">0.1× slow</button></div>
+          <label for="rpm">Spin rate <output id="rpmValue">120 RPM</output></label>
+          <input id="rpm" type="range" min="0" max="1800" value="120" step="10">
+          <label for="axis">Rotation axis</label>
+          <select id="axis"><option value="seam">Upright seam</option><option value="cross">Cross-seam</option><option value="back">Backspin / transverse</option></select>
+        </fieldset>
+        <fieldset>
+          <legend>02 / BALL CONDITION</legend>
+          <label for="overs">Overs bowled <output id="oversValue">0 overs</output></label>
+          <input id="overs" type="range" min="0" max="120" value="0" step="1">
+          <div class="range-ends"><span>NEW BALL</span><span>120 OVERS</span></div>
+          <label for="batHits" title="Bat contact adds impact marks separately from pitch wear.">Bat contacts per over <output id="batHitsValue">3</output></label>
+          <input id="batHits" type="range" min="0" max="6" step="1" value="3">
+          <label for="batPower">Typical shot intensity</label>
+          <select id="batPower"><option value="defensive">Mostly defensive</option><option value="mixed" selected>Mixed shots</option><option value="attacking">Mostly attacking</option></select>
+          <div class="condition-readout"><span>Estimated bat contacts</span><output id="batTotal">0</output><span>Seam condition</span><output id="seamCondition">Raised</output><span>Stitch condition</span><output id="threadCondition">Fresh</output></div>
+          <label for="light">Lighting <output id="lightValue">100%</output></label>
+          <input id="light" type="range" min="40" max="150" value="100">
+        </fieldset>
+        <button id="home" class="wide view-reset">Reset view</button>
+      </aside>
+    </div>
+    <div class="specs"><div><span>CONSTRUCTION</span><strong>Four leather panels</strong></div><div><span>SEAM DETAIL</span><strong id="seamSpec">6 hand-stitched rows</strong></div><div><span>RENDERING</span><strong>WebGL · procedural</strong></div><div><span>MODEL TYPE</span><strong>Visual study</strong></div></div>
+    <footer>CHERRY LAB <span> / </span> Original procedural model. Motion is illustrative, not a calibrated aerodynamic simulation.</footer>
+  </main>
+  <script src="app.js"></script>
+</body>
+</html>
