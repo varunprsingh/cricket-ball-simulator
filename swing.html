@@ -28,9 +28,9 @@
           <div><span class="eyebrow">DELIVERY TRAJECTORY</span><span id="regimeBadge" class="regime-badge">CONVENTIONAL</span></div>
           <div class="stage-actions"><button id="pinComparison" aria-pressed="false" title="Use this trajectory as your next comparison">Pin comparison</button><button id="shareSetup" title="Copy a link to this setup">Share</button></div><div class="view-switch" aria-label="Trajectory camera"><button data-view="perspective" aria-pressed="true">3D</button><button data-view="top" aria-pressed="false">Top</button><button data-view="side" aria-pressed="false">Side</button></div>
         </div>
-        <div class="trajectory-wrap"><canvas id="trajectory" aria-label="Ball path on a cricket pitch, dashed no-swing reference, bounce marker"></canvas></div>
+        <div class="trajectory-wrap"><canvas id="trajectory" aria-label="Ball trajectory. In top or side view, drag the release marker to change the starting point."></canvas></div>
         <div class="stage-footer"><div class="path-legend"><span><i class="red-line"></i> Simulated delivery</span><span><i class="ghost-line" id="referenceKey"></i><span id="referenceLabel">Still-air, no-swing reference</span></span></div><button id="bowl" class="primary">▶ Bowl delivery</button></div>
-        <div id="comparisonBar" class="compare-notice" hidden><span><strong>Comparison pinned</strong> <span id="comparisonName"></span></span><small>Change parameters to compare paths.</small></div>
+        <div id="lengthNotice" class="length-notice" role="status" hidden></div><div id="comparisonBar" class="compare-notice" hidden><span><strong>Comparison pinned</strong> <span id="comparisonName"></span></span><small>Change parameters to compare paths.</small></div>
         <div class="metrics" aria-label="Calculated delivery metrics">
           <div><span id="metric1Label">SWING TO BOUNCE</span><strong id="swingMetric">—</strong><small class="pinned-metric" hidden></small></div>
           <div><span id="metric2Label">PACE AT BATTER</span><strong id="paceMetric">—</strong><small class="pinned-metric" hidden></small></div>
@@ -41,6 +41,7 @@
           <div class="flow-diagram"><canvas id="flow" aria-label="Illustrative airflow and wake around cricket ball"></canvas></div>
           <div class="flow-explain"><div class="eyebrow">WHY IT MOVES</div><h2 id="flowTitle">Conventional swing</h2><p id="flowText">Unequal separation creates a sideways force.</p><small id="flowDetail">Schematic, not computed CFD.</small></div>
         </div>
+        <div class="experiment-strip"><span class="eyebrow">EXPERIMENTS</span><div class="preset-grid" id="presetGrid"><button data-preset="straight">Straight seam</button><button data-preset="new">New-ball swing</button><button data-preset="old">Old-ball reverse</button><button data-preset="wind">Crosswind</button></div></div>
       </section>
       <aside class="controls swing-controls">
         <div class="control-heading"><div><div class="eyebrow">DELIVERY PARAMETERS</div><h2>Configure a ball</h2></div><button id="resetSwing" class="icon-button" title="Reset delivery" aria-label="Reset delivery">↺</button></div>
@@ -54,18 +55,32 @@
           <legend>02 / RELEASE</legend>
           <label for="pace">Release speed <output id="paceValue">125 km/h</output></label><input id="pace" type="range" min="50" max="160" step="1" value="125">
           <label for="length">Bowling length</label><select id="length"><option value="yorker">Yorker</option><option value="full">Full length</option><option value="good">Good length</option><option value="short">Short length</option></select>
-          <div data-mode="swing"><label for="seam">Seam angle to pitch <output id="seamValue">+20°</output></label><input id="seam" type="range" min="-45" max="45" step="1" value="20"><div class="range-ends"><span>LEFT</span><span>RIGHT</span></div>
-          <label for="wind">Crosswind <output id="windValue">0 m/s</output></label><input id="wind" type="range" min="-6" max="6" step="0.5" value="0"><div class="range-ends"><span>TO LEFT</span><span>TO RIGHT</span></div></div>
+          <details class="release-editor" id="releaseEditor">
+            <summary><span>Release point &amp; aim</span><output id="releaseSummary">2.05 m · Centre</output></summary>
+            <div class="release-grid">
+              <div><label for="releaseZ">Height <output id="releaseZValue">2.05 m</output></label><input id="releaseZ" type="range" min="1.25" max="2.75" step="0.05" value="2.05"></div>
+              <div><label for="releaseY">Crease width <output id="releaseYValue">Centre</output></label><input id="releaseY" type="range" min="-1.5" max="1.5" step="0.05" value="0"></div>
+              <div><label for="releaseX">Forward of stumps <output id="releaseXValue">1.55 m</output></label><input id="releaseX" type="range" min="0.5" max="2.8" step="0.05" value="1.55"></div>
+              <div><label for="aimY">Aim at batter <output id="aimYValue">Centre</output></label><input id="aimY" type="range" min="-1.2" max="1.2" step="0.05" value="0"></div>
+            </div>
+            <p class="material-note">Top view: drag the release marker to move along/across the pitch. Side view: drag to set height. Left/right is from the bowler's view.</p>
+          </details>
+          <div class="parameter-pair grip-pair"><div><label for="grip">Seam grip</label><select id="grip"><option value="upright">Upright / angled</option><option value="cross">Cross-seam</option><option value="wobble">Wobble seam</option><option value="scrambled">Scrambled seam</option></select></div><div><label for="spinAxis">Spin delivery</label><select id="spinAxis">
+          <option value="none">No initial spin</option>
+          <optgroup label="Named deliveries (illustrative axes)"><option value="offbreak">Off-break · right arm</option><option value="legbreak">Leg-break · right arm</option><option value="googly">Googly · right arm</option><option value="doosra">Doosra · right arm</option><option value="orthodox">Left-arm orthodox</option><option value="unorthodox">Left-arm wrist spin</option><option value="top">Topspinner</option><option value="flipper">Flipper</option><option value="armBall">Arm ball · backspin</option></optgroup>
+          <optgroup label="Custom axis presets"><option value="back">Pure backspin</option><option value="turnR">Horizontal · turn right</option><option value="turnL">Horizontal · turn left</option><option value="driftR">Vertical · drift right</option><option value="driftL">Vertical · drift left</option><option value="mixedR">Mixed · drift left / turn right</option><option value="mixedL">Mixed · drift right / turn left</option></optgroup>
+          </select></div></div>
+          <div data-mode="spin" hidden><label class="check-row"><input id="seamEffect" type="checkbox"> Include seam-induced swing</label></div>
+          <div id="seamAngleControl"><label for="seam">Seam angle to aim <output id="seamValue">+20°</output></label><input id="seam" type="range" min="-45" max="45" step="1" value="20"></div>
+          <div id="spinRateControl"><label for="rpm">Spin rate <output id="rpmValue">1500 RPM</output></label><input id="rpm" type="range" min="0" max="2400" step="50" value="1500"></div>
+          <div data-mode="swing"><label for="wind">Crosswind <output id="windValue">0 m/s</output></label><input id="wind" type="range" min="-6" max="6" step="0.5" value="0"><div class="range-ends"><span>TO LEFT</span><span>TO RIGHT</span></div></div>
           <div class="parameter-pair" data-mode="pitch spin" hidden><div><label for="pitch">Pitch surface</label><select id="pitch"><option value="balanced">Balanced</option><option value="hard">Hard / dry</option><option value="green">Grassy / firm</option><option value="dusty">Dry / dusty</option><option value="damp">Damp / soft</option></select></div>
           <div data-mode="pitch" hidden><label for="seamHit">Impact contact</label><select id="seamHit"><option value="leather">Leather</option><option value="seam">Raised seam</option></select></div></div>
           <div data-mode="pitch" hidden><label for="landingAngle">Seam landing angle <output id="landingAngleValue">+25°</output></label><input id="landingAngle" type="range" min="-60" max="60" step="1" value="25"><div class="range-ends"><span>KICK LEFT</span><span>KICK RIGHT</span></div></div>
-          <div data-mode="spin" hidden><label for="rpm">Spin rate <output id="rpmValue">1500 RPM</output></label><input id="rpm" type="range" min="0" max="2400" step="50" value="1500"><label for="spinAxis">Spin axis</label><select id="spinAxis"><option value="top">Topspin · dip</option><option value="back">Backspin · lift</option><option value="turnR">Horizontal axis · turn right</option><option value="turnL">Horizontal axis · turn left</option><option value="driftR">Vertical axis · drift right</option><option value="driftL">Vertical axis · drift left</option><option value="mixedR">Mixed · drift left / turn right</option><option value="mixedL">Mixed · drift right / turn left</option></select></div>
+
         </fieldset>
-        <fieldset>
-          <legend>03 / EXPERIMENTS</legend>
-          <div class="preset-grid" id="presetGrid"><button data-preset="straight">Straight seam</button><button data-preset="new">New-ball swing</button><button data-preset="old">Old-ball reverse</button><button data-preset="wind">Crosswind</button></div>
-        </fieldset>
-        <details class="model-details"><summary>Model and limitations</summary><p id="modelExplanation">Standard air density, fixed upright seam, empirical coefficient interpolation, gravity, drag and crosswind. Pitch and seam wear parameters are illustrative and uncalibrated.</p><p><a href="https://doi.org/10.1017/flo.2024.4" target="_blank" rel="noopener noreferrer">Swing research</a> · <a href="https://shura.shu.ac.uk/2162/" target="_blank" rel="noopener noreferrer">Pitch impact research</a> · <a href="https://doi.org/10.3390/app10227990" target="_blank" rel="noopener noreferrer">Rotating ball aerodynamics</a></p></details>
+
+        <details class="model-details"><summary>Model and limitations</summary><p id="modelExplanation">Standard air density, selectable seam grip, illustrative coefficient interpolation, gravity, drag and crosswind. Pitch and seam wear parameters are illustrative and uncalibrated.</p><p><a href="https://doi.org/10.1017/flo.2024.4" target="_blank" rel="noopener noreferrer">Swing research</a> · <a href="https://shura.shu.ac.uk/2162/" target="_blank" rel="noopener noreferrer">Pitch impact research</a> · <a href="https://doi.org/10.3390/app10227990" target="_blank" rel="noopener noreferrer">Rotating ball aerodynamics</a></p></details>
       </aside>
     </div>
     <footer>CHERRY LAB <span> / </span> Educational approximation; not a calibrated prediction of real deliveries. Axes in top/side plots may use different scales.</footer>

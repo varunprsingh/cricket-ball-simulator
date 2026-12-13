@@ -23,12 +23,29 @@
     damp:{name:'Damp / soft',e:.32,mu:.58,damping:.84,kick:2.1} });
   // +x toward batter, +y bowler's right, +z up. omega x controls contact turn,
   // omega y controls dip/lift, omega z controls sideways Magnus drift.
-  const axes = Object.freeze({ top:{name:'Topspin',v:[0,1,0]}, back:{name:'Backspin',v:[0,-1,0]},
+  const grips = Object.freeze({
+    upright:{name:'Upright / angled seam',coherence:1,wobble:0,frequency:0},
+    cross:{name:'Cross-seam',coherence:.10,wobble:0,frequency:0},
+    wobble:{name:'Wobble seam',coherence:.68,wobble:16,frequency:6},
+    scrambled:{name:'Scrambled seam',coherence:.22,wobble:35,frequency:9}
+  });
+  // Named deliveries are illustrative axes, not measured grip or wrist kinematics.
+  // Coordinates are from the bowler's perspective.
+  const axes = Object.freeze({ none:{name:'No initial spin',v:[0,0,0]},
+    offbreak:{name:'Off-break · right arm',v:[.84,.32,.43]},
+    legbreak:{name:'Leg-break · right arm',v:[-.84,.32,-.43]},
+    googly:{name:'Googly · right arm',v:[.72,.55,.40]},
+    doosra:{name:'Doosra · right arm',v:[-.72,.48,-.47]},
+    orthodox:{name:'Left-arm orthodox',v:[-.84,.32,-.43]},
+    unorthodox:{name:'Left-arm wrist spin',v:[.84,.32,.43]},
+    armBall:{name:'Arm ball · backspin',v:[0,-1,0]},
+    flipper:{name:'Flipper · backspin',v:[.15,-.98,.10]},
+    top:{name:'Topspin',v:[0,1,0]}, back:{name:'Backspin',v:[0,-1,0]},
     turnR:{name:'Horizontal axis · turn R',v:[-1,0,0]}, turnL:{name:'Horizontal axis · turn L',v:[1,0,0]},
     driftR:{name:'Vertical axis · drift R',v:[0,0,1]},driftL:{name:'Vertical axis · drift L',v:[0,0,-1]},
     mixedR:{name:'Mixed · drift L / turn R',v:[-.82,.35,-.45]},mixedL:{name:'Mixed · drift R / turn L',v:[.82,.35,.45]} });
   const defaults = Object.freeze({ ball: 'dukes', overs: 0, batHits: 3, batPower: 'mixed', pace: 125,
-    seam: 20, length: 'good', wind: 0, pitch:'balanced', seamHit:'leather', landingAngle:25, rpm:0, spinAxis:'mixedR', lab:'swing' });
+    seam: 20, length: 'good', wind: 0, pitch:'balanced', seamHit:'leather', landingAngle:25, rpm:0, spinAxis:'mixedR', grip:'upright', releaseX:C.releaseX, releaseY:0, releaseZ:C.releaseHeight, aimY:0, seamEffect:true, lab:'swing' });
   const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
   const finite = (v, fallback) => Number.isFinite(Number(v)) ? Number(v) : fallback;
   const pick = (object, key, fallback) => Object.hasOwn(object, key) ? key : fallback;
@@ -36,6 +53,9 @@
   const rad = d => d * Math.PI / 180;
   function normalize(options = {}) {
     const lab=['swing','pitch','spin'].includes(options.lab)?options.lab:'swing';
+    const spinAxis=pick(axes,options.spinAxis,lab==='spin'||finite(options.rpm,0)>0?defaults.spinAxis:'none');
+    const rpm=spinAxis==='none'?0:clamp(finite(options.rpm,lab==='spin'?1500:0),0,2400);
+    const bool=(v,fallback)=>v===undefined?fallback:(v===true||v===1||v==='true'||v==='1');
     return { ball: pick(profiles, options.ball, defaults.ball),
       overs: clamp(finite(options.overs, defaults.overs), 0, 120),
       batHits: clamp(finite(options.batHits, defaults.batHits), 0, 6),
@@ -46,7 +66,12 @@
       wind: clamp(finite(options.wind, defaults.wind), -6, 6), lab,
       pitch:pick(pitches,options.pitch,lab==='pitch'?'green':lab==='spin'?'dusty':defaults.pitch), seamHit:options.seamHit==='seam'||(options.seamHit===undefined&&lab==='pitch')?'seam':'leather',
       landingAngle:clamp(finite(options.landingAngle,defaults.landingAngle),-60,60),
-      rpm:clamp(finite(options.rpm,lab==='spin'?1500:0),0,2400), spinAxis:pick(axes,options.spinAxis,defaults.spinAxis) };
+      rpm, spinAxis, grip:pick(grips,options.grip,defaults.grip),
+      releaseX:clamp(finite(options.releaseX,C.releaseX),.5,2.8),
+      releaseY:clamp(finite(options.releaseY,0),-1.5,1.5),
+      releaseZ:clamp(finite(options.releaseZ,C.releaseHeight),1.25,2.75),
+      aimY:clamp(finite(options.aimY,0),-1.2,1.2),
+      seamEffect:lab==='spin'?bool(options.seamEffect,false):true };
   }
   function condition(o) {
     const p = profiles[o.ball], age = (o.overs / 120) ** .75;
@@ -55,13 +80,17 @@
     const contrast = clamp(age * p.abrasion * .78 + bat * .05, 0, 1);
     return { age, bat, retention, contrast, profile: p };
   }
+  function aimAngle(o){return Math.atan2(o.aimY-o.releaseY,C.batterX-o.releaseX);}
+  function aimLine(o,x){return o.releaseY+(o.aimY-o.releaseY)*(x-o.releaseX)/(C.batterX-o.releaseX);}
   function aero(v, o, wear, reference = false) {
     // Air-relative velocity; wind is cross-pitch, positive to the bowler's right.
     const wind = reference ? 0 : o.wind;
     const rx = v.vx, ry = v.vy - wind, rz = v.vz;
     const speed = Math.max(1e-6, Math.hypot(rx, ry, rz)), h = Math.max(1e-6, Math.hypot(rx, ry));
     const re = C.density * speed * (2 * C.radius) / C.viscosity;
-    const effective = rad(o.seam) - Math.atan2(ry, rx);
+    const grip=grips[o.grip], seamOffset=o.grip==='cross'?90:o.seam;
+    const seamYaw=aimAngle(o)+rad(seamOffset+grip.wobble*Math.sin(2*Math.PI*grip.frequency*v.t));
+    const effective = seamYaw - Math.atan2(ry, rx);
     // Broad literature ranges: new-ball conventional Cs ~0.25–0.35;
     // reverse ~-0.05 to -0.12 new and up to -0.4 old. Critical Re varies.
     // The following interpolation is a teaching assumption, NOT a fit to data.
@@ -71,7 +100,7 @@
     const conventional = .30 * clamp(wear.profile.seam, .70, 1.05) * (.48 + .52 * wear.retention);
     const reverse = .075 + .20 * wear.contrast;
     const signedRegime = conventional * (1 - mix) - reverse * mix;
-    const cs = reference||o.lab==='spin' ? 0 : angleFactor * signedRegime * smooth(4.5e4, 9e4, re);
+    const cs = reference||!o.seamEffect ? 0 : grip.coherence * angleFactor * signedRegime * smooth(4.5e4, 9e4, re);
     const cd = .49 - .12 * mix; // Illustrative drag coefficient transition.
     const scale = .5 * C.density * AREA * speed * speed / C.mass;
     let ax = -scale * cd * rx / speed - scale * cs * ry / h;
@@ -86,7 +115,9 @@
     const regime = Math.abs(cs) < .025 ? 'Weak / transition' : signedRegime > 0 ? 'Conventional' : 'Reverse';
     return { ax, ay, az, re, cs, cd, cl, spinRatio, regime: reference ? 'Reference' : regime, effectiveAngle: effective * 180 / Math.PI };
   }
-  function spinVector(o){const v=axes[o.spinAxis].v,n=Math.hypot(...v),omega=o.rpm*2*Math.PI/60;return {wx:v[0]*omega/n,wy:v[1]*omega/n,wz:v[2]*omega/n};}
+  function spinVector(o){const v=axes[o.spinAxis].v,n=Math.hypot(...v),omega=n?o.rpm*2*Math.PI/60/n:0;
+    const a=aimAngle(o),c=Math.cos(a),s=Math.sin(a);
+    return {wx:(v[0]*c-v[1]*s)*omega,wy:(v[0]*s+v[1]*c)*omega,wz:v[2]*omega};}
   function impactResponse(impact,o,wear,first=true,reference=false){
     const pitch=pitches[o.pitch],e=pitch.e,mu=pitch.mu;
     const normalImpulse=(1+e)*Math.abs(impact.vz); // impulse per unit mass
@@ -107,10 +138,11 @@
   const DT = .0015;
   function integrate(o, wear, angle, reference = false, stopAfterBounce = false) {
     const speed = o.pace / 3.6;
-    let p = { x: C.releaseX, y: 0, z: C.releaseHeight, vx: speed * Math.cos(angle), vy: 0, vz: speed * Math.sin(angle), t: 0, ...spinVector(o) };
+    const yaw=aimAngle(o),h=speed*Math.cos(angle);
+    let p = { x: o.releaseX, y: o.releaseY, z: o.releaseZ, vx: h*Math.cos(yaw), vy: h*Math.sin(yaw), vz: speed * Math.sin(angle), t: 0, ...spinVector(o) };
     const initial = aero(p, o, wear, reference), points = [{ ...p }];
     let bounce = null, bounceAero = null, bounceResponse=null, count = 0;
-    while (p.x < C.batterX && p.t < 2 && ++count < 2000) {
+    while (p.x < C.batterX && p.t < 3 && ++count < 2600) {
       const a = aero(p, o, wear, reference), previous = p;
       const vx = p.vx + a.ax * DT, vy = p.vy + a.ay * DT, vz = p.vz + a.az * DT;
       p = { x: p.x + (p.vx + vx) * .5 * DT, y: p.y + (p.vy + vy) * .5 * DT,
@@ -133,25 +165,32 @@
     const p = {}; for (const k of ['x','y','z','vx','vy','vz','t','wx','wy','wz']) p[k] = a[k] + (b[k] - a[k]) * f; return p;
   }
   function targetAngle(o, wear) {
-    const target = C.pitch - lengths[o.length];
-    let lo = rad(-35), hi = rad(35);
-    for (let i = 0; i < 23; i++) {
-      const mid = (lo + hi) / 2, trajectory = integrate(o, wear, mid, false, true);
-      const x = trajectory.bounce ? trajectory.bounce.x : C.batterX + 1;
-      if (x < target) lo = mid; else hi = mid;
+    const target=C.pitch-lengths[o.length];
+    const reach=angle=>{const tr=integrate(o,wear,angle,false,true);return tr.bounce?.x??tr.end.x;};
+    let lo=rad(-35),hi=rad(40),low=reach(lo),high=reach(hi);
+    if(low>=target)return lo;
+    if(high<target){
+      let best=lo,bestReach=low,previous=lo,found=false;
+      for(let deg=-30;deg<=45;deg+=5){const a=rad(deg),x=reach(a);
+        if(x>bestReach){best=a;bestReach=x;}
+        if(x>=target){lo=previous;hi=a;found=true;break;}previous=a;
+      }
+      if(!found)return best;
     }
-    return (lo + hi) / 2;
+    for(let i=0;i<23;i++){const mid=(lo+hi)/2;if(reach(mid)<target)lo=mid;else hi=mid;}
+    return (lo+hi)/2;
   }
   function simulate(options = {}) {
     const o = normalize(options), wear = condition(o), angle = targetAngle(o, wear);
     const actual = integrate(o, wear, angle);
     const baseline=o.lab==='pitch'?{...o,pitch:'balanced',seamHit:'leather'}:o.lab==='spin'?{...o,rpm:0}:{...o,seam:0,wind:0,rpm:0,seamHit:'leather'};
     const reference = integrate(baseline, wear, angle,o.lab==='swing');
-    const commonX=Math.max(C.releaseX,Math.min(actual.bounce?.x??C.batterX,reference.bounce?.x??C.batterX)-.15);
+    const commonX=Math.max(o.releaseX,Math.min(actual.bounce?.x??C.batterX,reference.bounce?.x??C.batterX)-.15);
     const ap=atX(actual.points,commonX),rp=atX(reference.points,commonX);
     return { options: o, wear, actual, reference, angleDegrees: angle * 180 / Math.PI,
       arrivalKmh: Math.hypot(actual.end.vx, actual.end.vy, actual.end.vz) * 3.6,
-      swingCm: actual.bounce ? actual.bounce.y * 100 : actual.end.y * 100,
+      swingCm: ((actual.bounce??actual.end).y-aimLine(o,(actual.bounce??actual.end).x))*100,
+      targetBounceX:C.pitch-lengths[o.length], lengthError:actual.bounce?actual.bounce.x-(C.pitch-lengths[o.length]):null,
       arrivalCm: actual.end.y * 100, flightMs: actual.end.t * 1000,
       driftCm:(ap.y-rp.y)*100,dipCm:(rp.z-ap.z)*100,commonX,arrivalHeightCm:actual.end.z*100,
       bounceTurn:actual.bounceResponse?.turn??0,paceRetained:actual.bounceResponse?.retained??1,seamKick:actual.bounceResponse?.kick??0 };
@@ -164,5 +203,5 @@
     }
     return points[points.length-1];
   }
-  return { constants: C, profiles, lengths, pitches, axes, defaults, normalize, condition, simulate, atTime };
+  return { constants: C, profiles, lengths, pitches, axes, grips, defaults, normalize, condition, simulate, atTime };
 });

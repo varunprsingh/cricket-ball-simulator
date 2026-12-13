@@ -155,3 +155,23 @@ footer{color:#abb9aa;font-size:10px;line-height:1.35;padding:9px 0 12px;letter-s
 }
 
 .parameter-pair{display:grid;grid-template-columns:1fr;gap:8px}.parameter-pair:has([data-mode="pitch"]:not([hidden])){grid-template-columns:1fr 1fr}.parameter-pair>div{min-width:0}
+
+
+/* Release geometry and selectable bowling grips. */
+.release-editor{margin:7px 0 6px;border:1px solid #526955;border-radius:8px;background:#15251b;padding:0}
+.release-editor summary{display:flex;align-items:center;justify-content:space-between;gap:8px;cursor:pointer;list-style:none;padding:8px 9px;font-size:11px;color:#e0ecdc;font-weight:650}
+.release-editor summary::-webkit-details-marker{display:none}.release-editor summary::before{content:"+";color:var(--accent);font:bold 15px/1 system-ui}.release-editor[open] summary::before{content:"−"}.release-editor summary>span{flex:1}
+.release-editor summary output{font-size:10px}.release-editor[open] summary{border-bottom:1px solid #405145}
+.release-grid{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;padding:5px 9px}
+.release-grid>div{min-width:0}.release-grid label{font-size:10px;gap:3px;flex-wrap:wrap}.release-grid output{font-size:10px}
+.release-editor .material-note{margin:0;padding:1px 9px 8px;font-size:10px}
+.parameter-pair.grip-pair{grid-template-columns:1fr 1.2fr;gap:6px}.grip-pair select{font-size:11px}
+.check-row{justify-content:flex-start;gap:7px}.check-row input{accent-color:var(--accent)}
+.experiment-strip{display:flex;align-items:center;gap:10px;border-top:1px solid var(--line);padding:7px 12px;background:#19281e}
+.experiment-strip>.eyebrow{font-size:9px;white-space:nowrap;color:var(--accent)}
+.experiment-strip .preset-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;flex:1;min-width:0}
+.experiment-strip .preset-grid button{font-size:10px;min-height:27px;padding:4px 5px}
+.length-notice{padding:7px 12px;color:#ffd0a0;background:#483629;font-size:11px;border-top:1px solid #795643}
+#trajectory[data-draggable="true"]{touch-action:none;cursor:crosshair}#trajectory[data-dragging="true"]{cursor:grabbing}
+@media(min-width:921px) and (max-height:790px){.swing-stage .trajectory-wrap{height:clamp(210px,calc(100vh - 470px),370px)}.swing-stage:has(.compare-notice:not([hidden])) .trajectory-wrap{height:clamp(190px,calc(100vh - 510px),335px)}.release-editor summary{padding:6px 8px}.experiment-strip{padding:5px 10px}.flow-section{padding:7px 12px}}
+@media(max-width:620px){.experiment-strip{align-items:flex-start;flex-direction:column;gap:5px}.experiment-strip .preset-grid{grid-template-columns:repeat(2,1fr);width:100%}.release-grid{gap:4px 8px}}
