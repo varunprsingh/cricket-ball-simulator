@@ -26,9 +26,14 @@
   if (typeof URLSearchParams !== 'undefined' && window.location) {
     const q=new URLSearchParams(window.location.search);
     if (Object.hasOwn(BALL_PROFILES,q.get('ball'))) state.ballType=q.get('ball');
-    if (q.has('overs') && Number.isFinite(+q.get('overs'))) state.overs=Math.min(120,Math.max(0,+q.get('overs')));
-    if (q.has('batHits') && Number.isFinite(+q.get('batHits'))) state.batHits=Math.min(6,Math.max(0,+q.get('batHits')));
+    if (q.has('overs') && Number.isFinite(+q.get('overs'))) state.overs=Math.round(Math.min(120,Math.max(0,+q.get('overs'))));
+    if (q.has('batHits') && Number.isFinite(+q.get('batHits'))) state.batHits=Math.round(Math.min(6,Math.max(0,+q.get('batHits'))));
     if (Object.hasOwn(BAT_POWER,q.get('batPower'))) state.batPower=q.get('batPower');
+    if(q.has('rpm')&&Number.isFinite(+q.get('rpm'))) state.rpm=Math.round(Math.min(1800,Math.max(0,+q.get('rpm')))/10)*10;
+    if(q.has('light')&&Number.isFinite(+q.get('light'))) state.light=Math.min(150,Math.max(40,+q.get('light')));
+    if(['seam','cross','back'].includes(q.get('axis'))) state.axis=q.get('axis');
+    state.slow=q.get('slow')==='1';
+
   }
   // Cumulative contact-weighted visual damage proxy, not measured impact energy.
   const batDose=()=>1-Math.exp(-state.overs*state.batHits*BAT_POWER[state.batPower]/260);
@@ -310,7 +315,7 @@
       gl.viewport(0,0,width,height);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
       const spin=state.axis==='seam'?ry(state.spin):state.axis==='cross'?rx(state.spin):rz(state.spin);
       const model=multiply(multiply(multiply(ry(state.yaw),rx(state.pitch)),rz(initialSeamOrientation)),spin);
-      const aspect=width/height, distance=4.15/(state.zoom/100)*Math.max(1,1/aspect);
+      const aspect=width/height, distance=3.90/(state.zoom/100)*Math.max(1,1/aspect);
       gl.useProgram(program);gl.bindVertexArray(vao);
       gl.uniformMatrix3fv(uniforms.uRotation,false,model);gl.uniformMatrix4fv(uniforms.uProjection,false,perspective(aspect));
       gl.uniform1f(uniforms.uDistance,distance);gl.uniform1f(uniforms.uOvers,state.overs);gl.uniform1f(uniforms.uBatDose,batDose());gl.uniform1f(uniforms.uLight,state.light/100);
@@ -328,7 +333,13 @@
     const contact=batDose();
     const seamLoss=Math.min(1,age*.66*.86+contact*.35)*profile.seam[2];
     const threadAge=Math.min(1,(age*.68*.82+contact*.43)*profile.thread[3]);
-    $('modelName').textContent='01 / '+profile.name.toUpperCase();
+    $('modelName').textContent=profile.name.toUpperCase();
+    $('ageBadge').textContent=state.overs===0?'NEW BALL':state.overs+' OVERS';
+    $('roughLabel').textContent=state.overs<1?'Fresh leather':state.overs<25?'Light scuffs':state.overs<60?'Developing wear':'Weathered leather';
+    $('roughSwatch').style.setProperty('--rough-sat',String(1-.45*age));
+    $('roughSwatch').style.setProperty('--rough-opacity',String(1-.18*age));
+    for(const button of document.querySelectorAll('[data-age]'))button.setAttribute('aria-pressed',String(+button.dataset.age===state.overs));
+
     $('ballDescription').textContent=profile.description;$('seamSpec').textContent=profile.spec;
     $('batTotal').value=String(state.overs*state.batHits);
     $('seamCondition').value=seamLoss<.13?(profile.machineOuter?'Low / intact':'Raised'):seamLoss<.30?'Wearing':seamLoss<.50?'Rounded':'Flattened';
@@ -337,9 +348,12 @@
     if(typeof URLSearchParams!=='undefined'){
       const params={ball:state.ballType,overs:String(state.overs),batHits:String(state.batHits),batPower:state.batPower};
       for(const lab of ['swing','pitch','spin'])$(lab+'Link').href='swing.html?'+new URLSearchParams({...params,lab}).toString();
+      document.querySelector('.lab-tabs a[href^="tactics.html"]').href='tactics.html?'+new URLSearchParams(params).toString();
     }
   }
   function setRange(name,value){state[name]=Number(value);$(name).value=state[name];$(name+'Value').value=state[name]+bindings[name];if(name==='overs'||name==='batHits')syncCondition();dirty=true;}
+  for(const button of document.querySelectorAll('[data-age]'))button.addEventListener('click',()=>setRange('overs',+button.dataset.age));
+  $('shareSetup').addEventListener('click',()=>CherryUI.share($('shareSetup'),{ball:state.ballType,overs:state.overs,batHits:state.batHits,batPower:state.batPower,rpm:state.rpm,axis:state.axis,light:state.light,slow:state.slow?'1':'0'}));
   for(const name of Object.keys(bindings)) $(name).addEventListener('input',e=>setRange(name,e.target.value));
   $('axis').addEventListener('change',e=>{state.axis=e.target.value;dirty=true;});
   $('ballType').addEventListener('change',e=>{if(!BALL_PROFILES[e.target.value])return;state.ballType=e.target.value;syncCondition();dirty=true;});
@@ -358,7 +372,11 @@
   canvas.addEventListener('pointerdown',e=>{if(pointer!==null)return;pointer={id:e.pointerId,x:e.clientX,y:e.clientY};canvas.setPointerCapture(e.pointerId);});
   canvas.addEventListener('pointermove',e=>{if(pointer===null||pointer.id!==e.pointerId)return;state.yaw+=(e.clientX-pointer.x)*.009;state.pitch=clamp(state.pitch+(e.clientY-pointer.y)*.009,-Math.PI/2,Math.PI/2);pointer.x=e.clientX;pointer.y=e.clientY;dirty=true;});
   for(const event of ['pointerup','pointercancel','lostpointercapture']) canvas.addEventListener(event,e=>{if(pointer?.id===e.pointerId)pointer=null;});
+  canvas.addEventListener('keydown',e=>{
+    const actions={ArrowLeft:()=>state.yaw-=.12,ArrowRight:()=>state.yaw+=.12,ArrowUp:()=>state.pitch=clamp(state.pitch-.12,-Math.PI/2,Math.PI/2),ArrowDown:()=>state.pitch=clamp(state.pitch+.12,-Math.PI/2,Math.PI/2),'+':()=>state.zoom=clamp(state.zoom+5,70,145),'=':()=>state.zoom=clamp(state.zoom+5,70,145),'-':()=>state.zoom=clamp(state.zoom-5,70,145)};
+    if(Object.hasOwn(actions,e.key)){e.preventDefault();actions[e.key]();dirty=true;}
+  });
   canvas.addEventListener('wheel',e=>{e.preventDefault();state.zoom=Math.round(clamp(state.zoom-e.deltaY*.06,70,145));dirty=true;},{passive:false});
   canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();cancelAnimationFrame(frameId);fail('Graphics context lost. Reload the page to restore the simulator.');});
-  for(const name of Object.keys(bindings))setRange(name,state[name]);$('ballType').value=state.ballType;$('batPower').value=state.batPower;syncCondition();syncButtons();frameId=requestAnimationFrame(render);
+  for(const name of Object.keys(bindings))setRange(name,state[name]);$('axis').value=state.axis;$('ballType').value=state.ballType;$('batPower').value=state.batPower;syncCondition();syncButtons();frameId=requestAnimationFrame(render);
 })();

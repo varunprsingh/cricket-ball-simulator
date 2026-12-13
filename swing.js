@@ -4,7 +4,8 @@
   const query = new URLSearchParams(window.location.search);
   const inherited = {};
   for (const k of ['lab','ball','overs','batHits','batPower','pace','seam','length','wind','pitch','seamHit','landingAngle','rpm','spinAxis']) if (query.has(k)) inherited[k] = query.get(k);
-  let state = P.normalize(inherited), result, view = state.lab==='pitch'?'side':state.lab==='spin'?'top':'perspective', animation = null, frame = 0;
+  let state = P.normalize(inherited), result, view = state.lab==='pitch'?'side':state.lab==='spin'?'top':'perspective', animation = null, frame = 0, pinned = null;
+  if(['perspective','top','side'].includes(query.get('view')))view=query.get('view');
   const trajectory = $('trajectory'), flow = $('flow');
   const swingPresets = {
     straight: { overs: 0, pace: 125, seam: 0, wind: 0 },
@@ -15,9 +16,9 @@
   const pitchPresets={hard:{pitch:'hard',seamHit:'leather'},damp:{pitch:'damp',seamHit:'leather'},green:{pitch:'green',seamHit:'seam',landingAngle:40},dusty:{pitch:'dusty',seamHit:'seam',landingAngle:-40}};
   const spinPresets={top:{spinAxis:'top',rpm:1500},back:{spinAxis:'back',rpm:1500},mixedR:{spinAxis:'mixedR',rpm:1800},mixedL:{spinAxis:'mixedL',rpm:1800}};
   const presets=state.lab==='pitch'?pitchPresets:state.lab==='spin'?spinPresets:swingPresets;
-  const modes={swing:{number:'02',name:'Swing',heading:'See the ball <em>move through air.</em>',intro:'Explore conventional and reverse swing, with a no-swing reference.',ref:'Still-air, no-swing reference',labels:['SWING TO BOUNCE','PACE AT BATTER','REYNOLDS AT RELEASE','RELEASE TO BATTER'],names:['Straight seam','New-ball swing','Old-ball reverse','Crosswind'],model:'Standard air density, fixed upright seam, empirical coefficient interpolation, gravity, drag and crosswind. Pitch and seam wear parameters are illustrative and uncalibrated.'},
-    pitch:{number:'03',name:'Pitch',heading:'Watch the ball <em>react to the pitch.</em>',intro:'Compare bounce, pace retention and seam deviation with the same release.',ref:'Balanced pitch · leather contact',labels:['HEIGHT AT BATTER','PACE RETAINED AT BOUNCE','POST-BOUNCE TURN','PACE AT BATTER'],names:['Hard / dry','Damp / soft','Grassy seam','Dusty seam'],model:'Illustrative pitch restitution, deformation damping and bounded friction impulse. Seam contact rotates the rebound heading without adding energy; real deviations depend on unknown contact geometry and pitch state.'},
-    spin:{number:'04',name:'Spin',heading:'Explore <em>drift, dip and turn.</em>',intro:'Change the rotation axis and RPM. Compare with an otherwise identical non-spinning delivery.',ref:'Same release · zero spin',labels:['DRIFT VS ZERO SPIN','DIP VS ZERO SPIN','TURN AT BOUNCE','HEIGHT AT BATTER'],names:['Topspin / dip','Backspin / lift','Mixed / turn R','Mixed / turn L'],model:'Magnus acceleration follows omega × relative air velocity with a bounded illustrative lift coefficient. Tangential contact impulse is limited by friction, using a solid-sphere inertia approximation. Seam swing is disabled here to isolate spin. No measured pitch or rotation-force curves.'}};
+  const modes={swing:{number:'02',name:'Swing',heading:'Swing <em>Lab</em>',intro:'Explore conventional and reverse swing, with a no-swing reference.',ref:'Still-air, no-swing reference',labels:['SWING TO BOUNCE','PACE AT BATTER','REYNOLDS AT RELEASE','RELEASE TO BATTER'],names:['Straight seam','New-ball swing','Old-ball reverse','Crosswind'],model:'Standard air density, fixed upright seam, empirical coefficient interpolation, gravity, drag and crosswind. Pitch and seam wear parameters are illustrative and uncalibrated.'},
+    pitch:{number:'03',name:'Pitch',heading:'Pitch <em>Lab</em>',intro:'Compare bounce, pace retention and seam deviation with the same release.',ref:'Balanced pitch · leather contact',labels:['HEIGHT AT BATTER','PACE RETAINED AT BOUNCE','POST-BOUNCE TURN','PACE AT BATTER'],names:['Hard / dry','Damp / soft','Grassy seam','Dusty seam'],model:'Illustrative pitch restitution, deformation damping and bounded friction impulse. Seam contact rotates the rebound heading without adding energy; real deviations depend on unknown contact geometry and pitch state.'},
+    spin:{number:'04',name:'Spin',heading:'Spin <em>Lab</em>',intro:'Change the rotation axis and RPM. Compare with an otherwise identical non-spinning delivery.',ref:'Same release · zero spin',labels:['DRIFT VS ZERO SPIN','DIP VS ZERO SPIN','TURN AT BOUNCE','HEIGHT AT BATTER'],names:['Topspin / dip','Backspin / lift','Mixed / turn R','Mixed / turn L'],model:'Magnus acceleration follows omega × relative air velocity with a bounded illustrative lift coefficient. Tangential contact impulse is limited by friction, using a solid-sphere inertia approximation. Seam swing is disabled here to isolate spin. No measured pitch or rotation-force curves.'}};
   const mode=modes[state.lab];
   document.title=`Cherry Lab — ${mode.name} Lab`;$('labEyebrow').textContent=`${mode.number} — THE PHYSICS OF ${mode.name.toUpperCase()}`;$('labHeading').innerHTML=mode.heading;$('labIntro').textContent=mode.intro;
   $('referenceLabel').textContent=mode.ref;$('modelExplanation').textContent=mode.model;
@@ -47,7 +48,7 @@
   function text(ctx,label,x,y,color='#a9baaa',size=10,align='left'){ctx.fillStyle=color;ctx.font=`${size}px ui-monospace, Consolas, monospace`;ctx.textAlign=align;ctx.fillText(label,x,y);}
   function renderer(w,h) {
     const pad = Math.max(26,w*.065), sx = (w-2*pad)/C.pitch;
-    const combined=result.actual.points.concat(result.reference.points),trajectorySpan = Math.max(1.75,...combined.map(p=>Math.abs(p.y)+.3));
+    const combined=result.actual.points.concat(pinned?.points??result.reference.points),trajectorySpan = Math.max(1.75,...combined.map(p=>Math.abs(p.y)+.3));
     const zMax=Math.max(3.4,...combined.map(p=>p.z+.35));
     if(view==='top'){
       const sy=(h-72)/(2*trajectorySpan);return { project:(x,y,z)=>[pad+x*sx,h*.5+y*sy], sx, sy, zScale:sy, span:trajectorySpan };
@@ -87,8 +88,8 @@
       const a=p(x,y,0),b=p(x,y,.71);if(view==='top')dot(ctx,a[0],a[1],2.1,'#e7ddba');else line(ctx,[a,b],'#e7ddba',2.1);
     }
     if(view!=='top')for(const x of [0,C.pitch])line(ctx,[p(x,-.11,.71),p(x,.11,.71)],'#e7ddba',2);
-    const ref=result.reference.points.map(q=>p(q.x,q.y,q.z)), actual=result.actual.points.map(q=>p(q.x,q.y,q.z));
-    line(ctx,ref,'#b6c4ba9c',1.6,[6,6]);line(ctx,actual,'#ef626a48',2.5);
+    const ref=(pinned?.points??result.reference.points).map(q=>p(q.x,q.y,q.z)), actual=result.actual.points.map(q=>p(q.x,q.y,q.z));
+    line(ctx,ref,pinned?'#91dddb':'#b6c4ba9c',pinned?2.3:1.6,[6,6]);line(ctx,actual,'#ef626a48',2.5);
     const playbackT=result.actual.end.t*progress, visible=result.actual.points.filter(q=>q.t<=playbackT).map(q=>p(q.x,q.y,q.z));
     const ball=P.atTime(result.actual.points,playbackT);visible.push(p(ball.x,ball.y,ball.z));line(ctx,visible,'#ff6e75',2.6);
     if(result.actual.bounce){const b=result.actual.bounce, q=p(b.x,b.y,b.z);dot(ctx,q[0],q[1],5,'#e3b477','#352e25');text(ctx,'BOUNCE',q[0],q[1]+16,'#e3b477',9,'center');}
@@ -148,15 +149,37 @@
       $('swingMetric').textContent=lateral(result.driftCm);$('paceMetric').textContent=Math.abs(result.dipCm)<.5?'0 cm':`${Math.abs(result.dipCm).toFixed(0)} cm ${result.dipCm>0?'DOWN':'UP'}`;$('reMetric').textContent=`${signed(result.bounceTurn.toFixed(1))}°`;$('timeMetric').textContent=`${result.arrivalHeightCm.toFixed(0)} cm`;
       $('flowTitle').textContent=P.axes[state.spinAxis].name;$('flowText').textContent='The Magnus force deflects a spinning ball in flight, while friction during impact changes its direction and rotation.';$('flowDetail').textContent=`Release Cₗ ${a.cl.toFixed(3)} · Drift and dip compared at ${result.commonX.toFixed(1)} m down the pitch. Illustrative model.`;
     }
-    const params={ball:state.ball,overs:String(state.overs),batHits:String(state.batHits),batPower:state.batPower};$('ballLink').href='index.html?'+new URLSearchParams(params).toString();
+    const params={ball:state.ball,overs:String(state.overs),batHits:String(state.batHits),batPower:state.batPower};$('ballLink').href='index.html?'+new URLSearchParams(params).toString();$('editBallCondition').href=$('ballLink').href;
+    document.querySelector('.lab-tabs a[href^="tactics.html"]').href='tactics.html?'+new URLSearchParams(params).toString();
+    for(const button of document.querySelectorAll('[data-preset]'))button.setAttribute('aria-pressed',String(Object.entries(presets[button.dataset.preset]).every(([k,v])=>state[k]===v)));
+    updatePinned();
     for(const lab of ['swing','pitch','spin'])$(lab+'Link').href='swing.html?'+new URLSearchParams({...params,lab}).toString();
     drawTrajectory();drawFlow();
   }
+  const metricIds=['swingMetric','paceMetric','reMetric','timeMetric'];
+  function updatePinned(){
+    $('pinComparison').setAttribute('aria-pressed',String(!!pinned));
+    $('pinComparison').textContent=pinned?'Clear comparison':'Pin comparison';
+    $('comparisonBar').hidden=!pinned;$('comparisonName').textContent=pinned?.name??'';
+    $('referenceLabel').textContent=pinned?'Pinned delivery':mode.ref;
+    $('referenceKey').classList.toggle('pinned',!!pinned);
+    trajectory.setAttribute('aria-label',`Ball path on a cricket pitch, ${pinned?'pinned comparison':mode.ref}, bounce marker`);
+    document.querySelectorAll('.pinned-metric').forEach((el,i)=>{el.hidden=!pinned;el.textContent=pinned?'Pinned: '+pinned.values[i]:'';});
+  }
+  $('pinComparison').addEventListener('click',()=>{
+    if(pinned)pinned=null;
+    else{
+      const extra=state.lab==='pitch'?P.pitches[state.pitch].name:state.lab==='spin'?`${state.rpm} RPM · ${P.axes[state.spinAxis].name}`:`seam ${signed(state.seam)}°`;
+      pinned={points:result.actual.points.map(p=>({...p})),values:metricIds.map(id=>$(id).textContent),name:`${P.profiles[state.ball].name} · ${state.overs} ov · ${state.pace} km/h · ${extra}`};
+    }
+    updatePinned();drawTrajectory(animation?animation.progress:1);
+  });
+  $('shareSetup').addEventListener('click',()=>CherryUI.share($('shareSetup'),{...state,view}));
   for(const key of ['overs','pace','seam','wind','landingAngle','rpm'])$(key).addEventListener('input',e=>{state[key]=+e.target.value;refresh();});
   for(const key of ['ball','length','pitch','seamHit','spinAxis'])$(key).addEventListener('change',e=>{state[key]=e.target.value;refresh();});
   for(const button of document.querySelectorAll('[data-view]'))button.addEventListener('click',()=>{view=button.dataset.view;for(const b of document.querySelectorAll('[data-view]'))b.setAttribute('aria-pressed',String(b===button));drawTrajectory(animation?animation.progress:1);});
   for(const button of document.querySelectorAll('[data-preset]'))button.addEventListener('click',()=>{Object.assign(state,presets[button.dataset.preset]);refresh();});
-  $('resetSwing').addEventListener('click',()=>{state=P.normalize(inherited);refresh();});
+  $('resetSwing').addEventListener('click',()=>{pinned=null;state=P.normalize(inherited);refresh();});
   $('bowl').addEventListener('click',()=>{
     stopAnimation();animation={start:performance.now(),progress:0};$('bowl').textContent='Bowling…';
     const tick=now=>{if(!animation)return;animation.progress=Math.min(1,(now-animation.start)/2050);drawTrajectory(animation.progress);if(animation.progress<1)frame=requestAnimationFrame(tick);else stopAnimation();};frame=requestAnimationFrame(tick);

@@ -2,14 +2,15 @@
 <html lang="en">
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#111614">
-  <title>Cherry Lab — Tactics Lab</title><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="swing.css"><link rel="stylesheet" href="tactics.css">
+  <title>Cherry Lab — Tactics Lab</title><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="swing.css"><link rel="stylesheet" href="tactics.css"><link rel="stylesheet" href="ui.css">
 </head>
 <body>
-  <header class="topbar"><div class="brand"><span class="logo">◉</span><strong>CHERRY<span class="accent">LAB</span></strong></div><nav class="lab-tabs" aria-label="Cricket physics lab"><a href="index.html">Ball</a><a href="swing.html">Swing</a><a href="swing.html?lab=pitch">Pitch</a><a href="swing.html?lab=spin">Spin</a><a class="active" aria-current="page" href="tactics.html">Tactics</a></nav><div class="live"><i></i> TACTICS LAB</div></header>
+  <header class="topbar"><a class="brand" href="index.html" aria-label="Cherry Lab home"><span class="logo" aria-hidden="true"></span><span class="brand-text"><strong>CHERRY<span class="accent">LAB</span></strong><small>CRICKET PHYSICS</small></span></a><nav class="lab-tabs" aria-label="Cricket physics lab"><a href="index.html">Ball Lab</a><a href="swing.html">Swing Lab</a><a href="swing.html?lab=pitch">Pitch Lab</a><a href="swing.html?lab=spin">Spin Lab</a><a class="active" aria-current="page" href="tactics.html">Tactics Lab</a></nav><div class="live"><span class="model-pill">INTERACTIVE MODEL</span></div></header>
   <main class="swing-main tactics-main">
-    <section class="intro"><div class="eyebrow">05 — FIELD PLACEMENT</div><h1>Think like <em>the captain.</em></h1><p>Move nine fielders, check placement restrictions and explore the geometric shot lanes.</p></section>
+    <section class="intro"><div class="eyebrow">05 — FIELD PLACEMENT</div><h1>Tactics <em>Lab</em></h1><p>Design a field, test its restrictions and find openings in the shot lane.</p></section>
+    <div class="mobile-switch" aria-label="Mobile workspace"><button data-pane="view" aria-pressed="true">Visualization</button><button data-pane="controls" aria-pressed="false">Controls</button></div>
     <div class="swing-workspace tactics-workspace">
-      <section class="swing-stage"><div class="stage-toolbar"><div><span class="eyebrow">FIELD PLAN</span><span class="regime-badge" id="legalBadge">PLACEMENT OK</span></div><button id="copyField" class="mini-button">Share plan</button></div>
+      <section class="swing-stage"><div class="stage-toolbar"><div><span class="eyebrow">FIELD PLAN</span><span class="regime-badge" id="legalBadge">PLACEMENT OK</span></div><button id="copyField" class="mini-button">Share</button></div>
         <div class="field-wrap"><canvas id="field" tabindex="0" aria-label="Cricket field, nine movable fielders. Drag a fielder or select one and use arrow keys."></canvas></div>
         <div class="stage-footer"><div class="path-legend"><span><i class="fielder-key"></i> Fielder</span><span><i class="ghost-line"></i> 30-yard restriction area</span><span><i class="shot-key"></i> Shot lane</span></div><span id="selectedLabel" class="eyebrow">F1 · FIRST SLIP</span></div>
         <div class="metrics"><div><span>OUTSIDE RING</span><strong id="outsideMetric">—</strong></div><div><span>LEG SIDE</span><strong id="legMetric">—</strong></div><div><span>BEHIND LEG</span><strong id="behindMetric">—</strong></div><div><span>NEAREST TO SHOT</span><strong id="gapMetric">—</strong></div></div>
@@ -23,5 +24,5 @@
         <details class="model-details"><summary>Rules and limitations</summary><p>Drag fielders or use the arrow controls. Share creates a link to the current formation. Nearest distance to the shot lane is geometric, not a catch or run probability.</p><p>Checks standard full-innings men's Test, ODI and T20I restrictions for movable fielders; bowler and keeper are fixed. Assumes a 66 m circular boundary. Does not cover rain-shortened games, slow-over penalties, player bodies or all match laws.</p><p><a href="https://www.icc-cricket.com/about/cricket/rules-and-regulations/playing-conditions" target="_blank" rel="noopener noreferrer">ICC playing conditions</a></p></details>
       </aside>
     </div><footer>CHERRY LAB <span> / </span> Educational field planner; not an umpiring decision or match prediction.</footer>
-  </main><script src="tactics-engine.js"></script><script src="tactics.js"></script>
+  </main><script src="ui.js"></script><script src="tactics-engine.js"></script><script src="tactics.js"></script>
 </body></html>

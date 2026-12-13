@@ -1,6 +1,13 @@
 (() => {
   'use strict';const E=window.TacticsEngine,$=id=>document.getElementById(id),canvas=$('field');
   const q=new URLSearchParams(location.search),hand=q.get('h')==='left'?'left':'right';
+  const inherited={};
+  for(const key of ['ball','overs','batHits','batPower'])if(q.has(key))inherited[key]=q.get(key);
+  if(Object.keys(inherited).length){
+    for(const link of document.querySelectorAll('.lab-tabs a'))if(!link.classList.contains('active')){
+      const href=new URL(link.href,location.href);for(const [key,val] of Object.entries(inherited))href.searchParams.set(key,val);link.href=href.href;
+    }
+  }
   const base=E.formation('attack',hand);
   let state={...base,hand,shotAngle:45,shotDistance:45,selected:1},drag=null,layout=null;
   const maxOver=f=>f==='test'?120:f==='odi'?50:20,clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
@@ -31,8 +38,19 @@
     const lane=E.shotLane(state.fielders,state.shotAngle,state.shotDistance,state.hand),start=p(lane.start.x,lane.start.y),end=p(lane.end.x,lane.end.y);
     line(ctx,[start,end],'#f07e8775',13);line(ctx,[start,end],'#ff8990',2,[5,3]);dot(ctx,end[0],end[1],4,'#f07e87');
     if(lane.nearest){const n=p(lane.nearest.x,lane.nearest.y),d=Math.hypot(lane.end.x-lane.start.x,lane.end.y-lane.start.y),u=d?lane.nearest.along/d:0,hit=[start[0]+(end[0]-start[0])*u,start[1]+(end[1]-start[1])*u];line(ctx,[n,hit],'#e5b87f9a',1,[3,3]);}
-    for(const f of state.fielders){const [x,y]=p(f.x,f.y),selected=f.id===state.selected;dot(ctx,x,y,selected?11:9,selected?'#f0cc94':'#d5b27c',selected?'#fff2d2':'#594935');text(ctx,'F'+f.id,x,y+3,'#1f2119',8);if(selected){const tx=clamp(x+13,30,w-100);text(ctx,E.namePosition(f,state.hand),tx,clamp(y-13,12,h-8),'#f7d5a3',9,'left');}}
-    text(ctx,state.hand==='right'?'LEG SIDE':'OFF SIDE',Math.max(40,cx-r-12),h*.48,'#aebfa6',10,'right');text(ctx,state.hand==='right'?'OFF SIDE':'LEG SIDE',Math.min(w-40,cx+r+12),h*.48,'#aebfa6',10,'left');
+    const fielders=[...state.fielders].sort((a,b)=>Number(a.id===state.selected)-Number(b.id===state.selected));
+    for(const f of fielders){
+      const [x,y]=p(f.x,f.y),selected=f.id===state.selected;
+      const nearest=Math.min(...state.fielders.filter(other=>other.id!==f.id).map(other=>Math.hypot(f.x-other.x,f.y-other.y)*scale));
+      const size=clamp(nearest*.43,5.5,9);
+      if(selected)dot(ctx,x,y,size+3,'#f7d5a335','#fff2d2');
+      dot(ctx,x,y,size,selected?'#f6d298':'#d5b27c','#594935');
+      text(ctx,String(f.id),x,y+2.8,'#1f2119',size<7?7:9);
+      if(selected){const tx=clamp(x+13,12,w-86);text(ctx,E.namePosition(f,state.hand),tx,clamp(y-13,12,h-8),'#f7d5a3',9,'left');}
+    }
+    const mobile=w<440;
+    text(ctx,state.hand==='right'?'LEG SIDE':'OFF SIDE',mobile?cx-r+4:Math.max(40,cx-r-12),h*.48,'#bacbb2',9,mobile?'left':'right');
+    text(ctx,state.hand==='right'?'OFF SIDE':'LEG SIDE',mobile?cx+r-4:Math.min(w-40,cx+r+12),h*.48,'#bacbb2',9,mobile?'right':'left');
     text(ctx,'KEEPER / BEHIND SQUARE',cx,Math.max(11,cy-r-7),'#90a18f',9);text(ctx,'BOWLER / STRAIGHT',cx,Math.min(h-4,cy+r+11),'#90a18f',9);
   }
   function refresh(){
@@ -46,6 +64,10 @@
     const warnings=$('fieldWarnings');warnings.className='field-warnings'+(inspection.valid?'':' invalid');warnings.replaceChildren();
     if(inspection.valid)warnings.textContent=`Placement checks pass · Nearest to lane: F${lane.nearest?.id??'—'}${lane.boundary?' · Geometric boundary crossing':''}.`;
     else{const ul=document.createElement('ul');for(const warning of inspection.warnings){const li=document.createElement('li');li.textContent=warning;ul.append(li);}warnings.append(ul);}
+    for(const button of document.querySelectorAll('[data-field]')){
+      const preset=E.formation(button.dataset.field,state.hand);
+      button.setAttribute('aria-pressed',String(preset.format===state.format&&preset.over===state.over&&preset.fielders.every((f,i)=>Math.hypot(f.x-state.fielders[i].x,f.y-state.fielders[i].y)<.05)));
+    }
     draw();
   }
   function applyFormation(key){const f=E.formation(key,state.hand);state={...state,...f,selected:1};refresh();}
@@ -58,7 +80,7 @@
   for(const button of document.querySelectorAll('[data-field]'))button.addEventListener('click',()=>applyFormation(button.dataset.field));
   for(const button of document.querySelectorAll('[data-move]'))button.addEventListener('click',()=>nudge(button.dataset.move));
   $('resetField').addEventListener('click',()=>{state={...E.formation('attack','right'),hand:'right',shotAngle:45,shotDistance:45,selected:1};refresh();});
-  $('copyField').addEventListener('click',async()=>{const params=new URLSearchParams({f:state.format,o:String(state.over),h:state.hand,a:String(state.shotAngle),d:String(state.shotDistance),p:state.fielders.flatMap(f=>[f.x.toFixed(1),f.y.toFixed(1)]).join(',')});const url=new URL(location.href);url.search=params.toString();try{await navigator.clipboard.writeText(url.href);$('copyField').textContent='Copied ✓';setTimeout(()=>$('copyField').textContent='Share plan',1600);}catch{window.prompt('Copy this field plan link:',url.href);}});
+  $('copyField').addEventListener('click',()=>CherryUI.share($('copyField'),{...inherited,f:state.format,o:String(state.over),h:state.hand,a:String(state.shotAngle),d:String(state.shotDistance),p:state.fielders.flatMap(f=>[f.x.toFixed(1),f.y.toFixed(1)]).join(',')}));
   function world(e){const r=canvas.getBoundingClientRect();return {x:(e.clientX-r.left-layout.cx)/layout.scale,y:(e.clientY-r.top-layout.cy)/layout.scale};}
   canvas.addEventListener('pointerdown',e=>{const p=world(e);let nearest=null,d=Infinity;for(const f of state.fielders){const d0=Math.hypot(f.x-p.x,f.y-p.y)*layout.scale;if(d0<d){nearest=f;d=d0;}}if(nearest&&d<22){state.selected=nearest.id;drag={id:e.pointerId};canvas.setPointerCapture(e.pointerId);refresh();}});
   canvas.addEventListener('pointermove',e=>{if(drag?.id===e.pointerId){const p=world(e);moveSelected(p.x,p.y);}});for(const type of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(type,()=>drag=null);

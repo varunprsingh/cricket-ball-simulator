@@ -98,3 +98,8 @@ node tactics-engine.test.js
 ```
 
 The suites check numerical finiteness and bounce targets, symmetry, conventional/reverse swing, ageing and wind, pitch contrast, spin drift/dip/turn, field formations, left/right mirroring, restriction phases, and invalid geometry. These are model consistency checks, not empirical validation.
+
+
+## Experiment interface
+
+The shared redesigned interface uses compact playback controls, active preset indicators, a ball condition report, and responsive desktop/mobile layouts; on narrow displays a Visualization/Controls switch avoids long scrolling. Ball Lab offers quick age presets at 0, 20, 50 and 80 overs; arrow keys and plus/minus keys can orbit and zoom a focused ball viewport. Share copies the current experiment configuration as a URL (the pinned comparison is session-only). In Swing, Pitch and Spin Labs, Pin comparison freezes the current delivery path and its four metric values, then overlays the pinned delivery in teal as parameters change. Clear comparison restores the original reference path. In Spin Lab the drift and dip metrics still use each delivery's zero-spin reference even while the pinned path is displayed. Tactics Lab retains the incoming ball condition in its navigation and share URL.
