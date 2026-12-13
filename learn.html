@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#141e18">
+  <title>Cherry Lab — Learn</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="ui.css">
+  <link rel="stylesheet" href="learn.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="index.html" aria-label="Cherry Lab home"><span class="logo" aria-hidden="true"></span><span class="brand-text"><strong>CHERRY<span class="accent">LAB</span></strong><small>CRICKET PHYSICS</small></span></a>
+    <nav class="lab-tabs" aria-label="Cricket physics lab"><a href="index.html">Ball Lab</a><a href="swing.html">Swing Lab</a><a href="swing.html?lab=pitch">Pitch Lab</a><a href="swing.html?lab=spin">Spin Lab</a><a href="tactics.html">Tactics Lab</a><a class="active learn-link" aria-current="page" href="learn.html">Learn</a></nav>
+    <div class="live"><span class="model-pill">GUIDED LEARNING</span></div>
+  </header>
+  <main class="learn-main">
+    <section class="intro learn-intro">
+      <h1>Learn <em>the game.</em></h1><p>Predict, simulate, observe, explain. Discover the science behind each delivery.</p>
+    </section>
+    <section class="lesson-selector" aria-label="Choose a lesson">
+      <div class="lesson-picker">
+        <label for="lessonSelect" class="eyebrow">EXPERIMENT</label>
+        <select id="lessonSelect" aria-label="Choose a guided experiment"></select>
+      </div>
+      <div class="lesson-nav"><button id="previous" title="Previous lesson" aria-label="Previous lesson">‹</button><span id="lessonIndex">01 / 10</span><button id="next" title="Next lesson" aria-label="Next lesson">›</button></div>
+      <div class="lesson-progress"><div><span>YOUR PROGRESS</span><strong id="progressLabel">0 / 10</strong></div><progress id="progressBar" max="10" value="0"></progress></div>
+      <button id="shareLesson" title="Copy a link to this experiment">Share lesson</button>
+    </section>
+    <section class="lesson-workspace">
+      <article class="lesson-stage">
+        <div class="lesson-header">
+          <div><div class="eyebrow" id="lessonTag">01 / AERODYNAMICS</div><h2 id="lessonTitle">Why can an old ball reverse swing?</h2></div>
+          <span class="lesson-kind" id="lessonCategory">Aerodynamics</span>
+        </div>
+        <div class="case-row">
+          <div class="case-card case-a"><i>A</i><div><strong id="caseA">New ball</strong><small id="detailA">0 overs</small></div></div>
+          <div class="case-card case-b"><i>B</i><div><strong id="caseB">Old ball</strong><small id="detailB">80 overs</small></div></div>
+          <div class="case-variable"><span>ONLY CHANGE</span><strong id="variable">Ball age</strong></div>
+        </div>
+        <div class="held-settings"><span>HELD CONSTANT</span><div id="held">Same release and pace</div></div>
+        <div class="learn-plot-toolbar"><div class="plot-legend"><span><i class="legend-a"></i> A</span><span><i class="legend-b"></i> B</span><span id="plotCaption">Top view</span></div><div class="view-switch" id="plotViews"><button data-plot="top" aria-pressed="true">Top</button><button data-plot="side" aria-pressed="false">Side</button></div></div>
+        <div class="learn-plot">
+          <canvas id="lessonCanvas" role="img" aria-label="Pitch diagram for the guided experiment. Run the experiment to reveal the comparison."></canvas>
+          <div class="plot-placeholder" id="plotPlaceholder"><span class="plot-icon">◉</span><strong>Make your prediction.</strong><small><span id="placeholderText">The two actual trajectories appear after you run the experiment.</span></small></div>
+        </div>
+        <div id="plotTime" class="plot-time">Waiting for your prediction</div>
+        <div class="lesson-metrics" id="metrics" aria-label="Comparison results"></div>
+        <div class="stage-lesson-footer" id="labLinks" hidden><div><span class="eyebrow">EXPLORE FREELY</span><small id="labLinkNote">Lab links restore settings and re-solve the requested length.</small></div><button id="explainFromPlot" class="explain-from-plot">Explain</button><a id="openA" href="swing.html">Open A ↗</a><a id="openB" href="swing.html">Open B ↗</a></div>
+      </article>
+      <aside class="lesson-panel" aria-label="Guided experiment controls">
+        <div class="step-track" aria-label="Learning steps"><span data-step="predict" class="step-current"><b>1</b> Predict</span><span data-step="simulate"><b>2</b> Simulate</span><span data-step="observe"><b>3</b> Observe</span><span data-step="explain"><b>4</b> Explain</span></div>
+        <div class="mobile-case-summary" aria-label="Experiment cases">
+          <div class="mobile-case-line"><b>A</b><span id="mobileA"></span></div><div class="mobile-case-line"><b>B</b><span id="mobileB"></span></div>
+          <p id="mobileHeld"></p>
+        </div>
+        <div class="prediction">
+          <span class="eyebrow">MAKE A PREDICTION</span>
+          <h3 id="question">What will happen?</h3>
+          <div id="choices" class="lesson-choices" role="radiogroup" aria-labelledby="question"></div>
+          <div class="run-row"><button id="runExperiment" class="primary" disabled>Run experiment</button><button id="tryAgain" title="Reset this experiment" hidden>Retry</button></div>
+          <div id="feedback" role="status" class="lesson-feedback" hidden></div>
+          <button id="explainResult" class="primary explain-result" hidden>Explain the result →</button>
+        </div>
+        <section id="explanation" class="learn-explanation" hidden>
+          <div class="eyebrow">THE SCIENCE</div>
+          <h3 id="concept"></h3>
+          <p id="reason"></p><div class="model-equation"><span class="eyebrow">MODEL RELATIONSHIP</span><p id="equation"></p></div>
+          <div class="takeaway"><b>Remember</b><p id="takeaway"></p></div>
+          <a id="source" href="https://doi.org/10.1017/flo.2024.4" target="_blank" rel="noopener noreferrer">Research source ↗</a>
+          <button id="nextLesson" class="next-lesson">Next experiment →</button>
+        </section>
+        <section class="method-note" id="method">
+          <div class="eyebrow">HOW TO LEARN</div>
+          <p>Choose what you think will happen. Run both cases, compare their results, then read the explanation.</p>
+          <p>These are controlled demonstrations using illustrative coefficients, not measured predictions of a real match.</p>
+        </section>
+      </aside>
+    </section>
+    <footer>CHERRY LAB / Guided experiments compare a single intended variable. Physics coefficients are illustrative; field rules are for a standard full-length scenario.</footer>
+  </main>
+  <script src="ui.js"></script>
+  <script src="swing-physics.js"></script>
+  <script src="tactics-engine.js"></script>
+  <script src="learn-engine.js"></script>
+  <script src="learn.js"></script>
+</body>
+</html>

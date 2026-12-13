@@ -29,8 +29,9 @@
     wobble:{name:'Wobble seam',coherence:.68,wobble:16,frequency:6},
     scrambled:{name:'Scrambled seam',coherence:.22,wobble:35,frequency:9}
   });
-  // Named deliveries are illustrative axes, not measured grip or wrist kinematics.
-  // Coordinates are from the bowler's perspective.
+  // The named deliveries are illustrative axes, not measured grip or wrist kinematics.
+  // Coordinates are from the bowler's perspective; right-arm off-break turns left,
+  // right-arm leg-break turns right (for a right-handed batter).
   const axes = Object.freeze({ none:{name:'No initial spin',v:[0,0,0]},
     offbreak:{name:'Off-break · right arm',v:[.84,.32,.43]},
     legbreak:{name:'Leg-break · right arm',v:[-.84,.32,-.43]},
@@ -116,6 +117,7 @@
     return { ax, ay, az, re, cs, cd, cl, spinRatio, regime: reference ? 'Reference' : regime, effectiveAngle: effective * 180 / Math.PI };
   }
   function spinVector(o){const v=axes[o.spinAxis].v,n=Math.hypot(...v),omega=n?o.rpm*2*Math.PI/60/n:0;
+    // Rotate the release-local spin axis into pitch coordinates.
     const a=aimAngle(o),c=Math.cos(a),s=Math.sin(a);
     return {wx:(v[0]*c-v[1]*s)*omega,wy:(v[0]*s+v[1]*c)*omega,wz:v[2]*omega};}
   function impactResponse(impact,o,wear,first=true,reference=false){
@@ -169,6 +171,8 @@
     const reach=angle=>{const tr=integrate(o,wear,angle,false,true);return tr.bounce?.x??tr.end.x;};
     let lo=rad(-35),hi=rad(40),low=reach(lo),high=reach(hi);
     if(low>=target)return lo;
+    // An extreme low release / low pace may not reach the requested length.
+    // Scan for the first feasible bracket or the furthest achievable bounce.
     if(high<target){
       let best=lo,bestReach=low,previous=lo,found=false;
       for(let deg=-30;deg<=45;deg+=5){const a=rad(deg),x=reach(a);
@@ -181,7 +185,13 @@
     return (lo+hi)/2;
   }
   function simulate(options = {}) {
-    const o = normalize(options), wear = condition(o), angle = targetAngle(o, wear);
+    return simulateAtAngle(options);
+  }
+  // Guided experiments may freeze the solved elevation from their control
+  // delivery, rather than re-solving B to hit the requested length.
+  function simulateAtAngle(options = {}, fixedAngleDegrees) {
+    const o = normalize(options), wear = condition(o);
+    const angle = Number.isFinite(fixedAngleDegrees) ? rad(clamp(fixedAngleDegrees,-35,45)) : targetAngle(o, wear);
     const actual = integrate(o, wear, angle);
     const baseline=o.lab==='pitch'?{...o,pitch:'balanced',seamHit:'leather'}:o.lab==='spin'?{...o,rpm:0}:{...o,seam:0,wind:0,rpm:0,seamHit:'leather'};
     const reference = integrate(baseline, wear, angle,o.lab==='swing');
@@ -203,5 +213,5 @@
     }
     return points[points.length-1];
   }
-  return { constants: C, profiles, lengths, pitches, axes, grips, defaults, normalize, condition, simulate, atTime };
+  return { constants: C, profiles, lengths, pitches, axes, grips, defaults, normalize, condition, simulate, simulateAtAngle, atTime };
 });

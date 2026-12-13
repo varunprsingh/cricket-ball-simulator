@@ -28,6 +28,7 @@
   mode.labels.forEach((v,i)=>$('metric'+(i+1)+'Label').textContent=v);
   for(const el of document.querySelectorAll('[data-mode]'))el.hidden=!el.dataset.mode.split(' ').includes(state.lab);
   $('presetGrid').replaceChildren(...Object.keys(presets).map((key,i)=>{const b=document.createElement('button');b.dataset.preset=key;b.textContent=mode.names[i];return b;}));
+  document.querySelector('.learn-link').href='learn.html?lesson='+({swing:'reverse-swing',pitch:'pitch-bounce',spin:'topspin'}[state.lab]);
   const activeLink=$(state.lab+'Link');activeLink.classList.add('active');activeLink.setAttribute('aria-current','page');
   for(const b of document.querySelectorAll('[data-view]'))b.setAttribute('aria-pressed',String(b.dataset.view===view));
   const signed = n => n > 0 ? '+' + n : String(n);
@@ -65,6 +66,7 @@
     const startPixel=p(start.x,start.y,start.z);
     releaseLayout={point:startPixel,sx:r.sx,sy:r.sy,view,x:start.x,y:start.y,z:start.z};
     trajectory.dataset.draggable=String(view!=='perspective');
+
     const background=ctx.createLinearGradient(0,0,0,h);background.addColorStop(0,'#151f19');background.addColorStop(1,'#263a29');ctx.fillStyle=background;ctx.fillRect(0,0,w,h);
     // Ground and pitch overlays share world coordinates with the trajectory.
     if(view!=='side'){
@@ -104,6 +106,7 @@
     if(view!=='perspective')dot(ctx,release[0],release[1],9,'#e5c38f2a','#f3c887');
     dot(ctx,release[0],release[1],4,'#f4d2d2');
     text(ctx,view==='perspective'?'RELEASE':'DRAG RELEASE',release[0]+10,Math.max(16,release[1]-13),'#f0d6ae',9);
+
     if(view==='perspective') {const shadow=p(ball.x,ball.y,0);ctx.save();ctx.globalAlpha=.65;ctx.fillStyle='#000';ctx.beginPath();ctx.ellipse(shadow[0],shadow[1],7,3,0,0,Math.PI*2);ctx.fill();ctx.restore();}
     const q=p(ball.x,ball.y,ball.z),g=ctx.createRadialGradient(q[0]-2,q[1]-2,.5,q[0],q[1],6.8);g.addColorStop(0,'#ffc1b9');g.addColorStop(.36,'#bb2638');g.addColorStop(1,'#5c111c');dot(ctx,q[0],q[1],6.8,g,'#ff9b9b');
     const end=result.actual.end, ep=p(end.x,end.y,end.z);text(ctx,'BATTER',Math.min(w-8,ep[0]),Math.max(14,ep[1]-13),'#e7ddba',9,'right');
@@ -139,7 +142,7 @@
         dot(ctx,cx+dx*len,cy+dy*len,3,'#91dddb');
         if(Math.abs(a.wx/n)>.65){dot(ctx,cx,cy,6,'#203431','#91dddb');text(ctx,a.wx>0?'×':'•',cx,cy+3,'#91dddb',9,'center');}
       }
-      text(ctx,state.rpm+' RPM',cx,Math.min(h-5,cy+r+18),'#e3b477',9,'center');text(ctx,'AXIS FROM BOWLER',5,10,'#93b8a7',8);text(ctx,'MAGNUS + CONTACT',w-5,h-4,'#a1ada1',8,'right');
+      text(ctx,`${state.rpm} RPM`,cx,Math.min(h-5,cy+r+18),'#e3b477',9,'center');text(ctx,'AXIS FROM BOWLER',5,10,'#93b8a7',8);text(ctx,'MAGNUS + CONTACT',w-5,h-4,'#a1ada1',8,'right');
       const d=result.driftCm,dy=result.dipCm; if(Math.abs(dy)>1){const dir=Math.sign(dy);line(ctx,[[cx+r+7,cy],[cx+r+7,cy+dir*(r+10)]],'#d8c18f',2);text(ctx,dir>0?'DIP':'LIFT',cx+r+11,cy+dir*(r+5),'#e3b477',8);}
     }
   }
@@ -149,13 +152,13 @@
     for(const id of ['ball','overs','pace','seam','length','wind','pitch','seamHit','landingAngle','rpm','spinAxis','grip','releaseX','releaseY','releaseZ','aimY'])$(id).value=String(state[id]);
     $('oversValue').value=`${state.overs} overs`;$('paceValue').value=`${state.pace} km/h`;$('seamValue').value=`${signed(state.seam)}°`;$('windValue').value=`${signed(state.wind)} m/s`;
     $('landingAngleValue').value=`${signed(state.landingAngle)}°`;$('rpmValue').value=`${state.rpm} RPM`;$('landingAngle').disabled=state.seamHit!=='seam';
-    const position=v=>Math.abs(v)<.025?'Centre':Math.abs(v).toFixed(2)+' m '+(v>0?'R':'L');
+    const position=v=>Math.abs(v)<.025?'Centre':`${Math.abs(v).toFixed(2)} m ${v>0?'R':'L'}`;
     $('releaseXValue').value=state.releaseX.toFixed(2)+' m';$('releaseZValue').value=state.releaseZ.toFixed(2)+' m';$('releaseYValue').value=position(state.releaseY);$('aimYValue').value=position(state.aimY);
-    $('releaseSummary').value=state.releaseZ.toFixed(2)+' m · '+position(state.releaseY);
+    $('releaseSummary').value=`${state.releaseZ.toFixed(2)} m · ${position(state.releaseY)}`;
     $('spinRateControl').hidden=state.spinAxis==='none';$('seamAngleControl').hidden=!state.seamEffect||state.grip==='cross';$('seamEffect').checked=state.seamEffect;
     const lengthMismatch=result.lengthError===null||Math.abs(result.lengthError)>.12;
     $('lengthNotice').hidden=!lengthMismatch;
-    $('lengthNotice').textContent=lengthMismatch?(result.actual.bounce?'Requested length not reached; actual bounce '+(C.pitch-result.actual.bounce.x).toFixed(1)+' m from batting stumps.':'No bounce before the batter at this release and speed.'):'';
+    $('lengthNotice').textContent=lengthMismatch?(result.actual.bounce?`Requested length not reached; actual bounce ${(C.pitch-result.actual.bounce.x).toFixed(1)} m from batting stumps.`:'No bounce before the batter at this release and speed.'):'';
     $('contactsMetric').value=String(state.batHits);$('shotMetric').value=state.batPower[0].toUpperCase()+state.batPower.slice(1);$('retentionMetric').value=`${Math.round(result.wear.retention*100)}%`;
     $('swingMetric').textContent=lateral(result.swingCm);$('paceMetric').textContent=`${Math.round(result.arrivalKmh)} km/h`;$('reMetric').textContent=`${(result.actual.initial.re/1e5).toFixed(2)} × 10⁵`;$('timeMetric').textContent=`${Math.round(result.flightMs)} ms`;
     const a=result.actual.initial,b=result.actual.bounceAero,reg=a.regime;
@@ -170,9 +173,9 @@
       $('flowTitle').textContent=state.seamHit==='seam'?'Seam contact and rebound':'Leather contact and rebound';$('flowText').textContent='Restitution sets the vertical rebound; friction and surface deformation reduce pace. Raised-seam contact adds a bounded lateral deviation.';
       $('flowDetail').textContent=`Illustrative restitution ${P.pitches[state.pitch].e.toFixed(2)} · friction ${P.pitches[state.pitch].mu.toFixed(2)} · seam kick ${signed(result.seamKick.toFixed(1))}°. Not a measured pitch.`;
     }else if(state.lab==='spin'){
-      $('regimeBadge').textContent=state.seamEffect?(state.rpm?'SEAM + SPIN':'SEAM ONLY'):state.rpm?'MAGNUS + CONTACT':'NO INITIAL SPIN';$('regimeBadge').className='regime-badge';
+      $('regimeBadge').textContent=state.seamEffect?'SEAM + SPIN':state.rpm?'MAGNUS + CONTACT':'NO INITIAL SPIN';$('regimeBadge').className='regime-badge';
       $('swingMetric').textContent=lateral(result.driftCm);$('paceMetric').textContent=Math.abs(result.dipCm)<.5?'0 cm':`${Math.abs(result.dipCm).toFixed(0)} cm ${result.dipCm>0?'DOWN':'UP'}`;$('reMetric').textContent=`${signed(result.bounceTurn.toFixed(1))}°`;$('timeMetric').textContent=`${result.arrivalHeightCm.toFixed(0)} cm`;
-      $('flowTitle').textContent=P.axes[state.spinAxis].name;$('flowText').textContent=state.rpm?'The Magnus force deflects a spinning ball in flight, while friction during impact changes its direction and rotation.':'No initial rotation is applied. Pitch friction may still generate spin after impact.';if(state.seamEffect)$('flowText').textContent+=' Seam-induced swing is also enabled.';$('flowDetail').textContent=`Release Cₗ ${a.cl.toFixed(3)} · Drift and dip compared at ${result.commonX.toFixed(1)} m down the pitch. Illustrative model.`;
+      $('flowTitle').textContent=P.axes[state.spinAxis].name;$('flowText').textContent='The Magnus force deflects a spinning ball in flight, while friction during impact changes its direction and rotation.';$('flowDetail').textContent=`Release Cₗ ${a.cl.toFixed(3)} · Drift and dip compared at ${result.commonX.toFixed(1)} m down the pitch. Illustrative model.`;
     }
     const params={ball:state.ball,overs:String(state.overs),batHits:String(state.batHits),batPower:state.batPower};$('ballLink').href='index.html?'+new URLSearchParams(params).toString();$('editBallCondition').href=$('ballLink').href;
     document.querySelector('.lab-tabs a[href^="tactics.html"]').href='tactics.html?'+new URLSearchParams(params).toString();
@@ -200,7 +203,7 @@
     if(pinned)pinned=null;
     else{
       const extra=state.lab==='pitch'?P.pitches[state.pitch].name:state.lab==='spin'?`${state.rpm} RPM · ${P.axes[state.spinAxis].name}`:`seam ${signed(state.seam)}°`;
-      pinned={points:result.actual.points.map(p=>({...p})),values:metricIds.map(id=>$(id).textContent),name:`${P.profiles[state.ball].name} · ${state.overs} ov · ${state.pace} km/h · ${extra} · ${P.grips[state.grip].name} · ${state.releaseZ.toFixed(2)} m high, ${state.releaseY===0?'centre':Math.abs(state.releaseY).toFixed(2)+' m '+(state.releaseY>0?'R':'L')}`};
+      pinned={points:result.actual.points.map(p=>({...p})),values:metricIds.map(id=>$(id).textContent),name:`${P.profiles[state.ball].name} · ${state.overs} ov · ${state.pace} km/h · ${extra} · ${P.grips[state.grip].name} · ${state.releaseZ.toFixed(2)} m high`};
     }
     updatePinned();drawTrajectory(animation?animation.progress:1);
   });
@@ -215,6 +218,8 @@
     refresh();
   });
   $('seamEffect').addEventListener('change',e=>{state.seamEffect=e.target.checked;refresh();});
+  // Direct release editing: freeze the projection for the drag so the handle
+  // remains stable even when the trajectory's auto-scaled axes change.
   const snap=(v,lo,hi)=>Math.min(hi,Math.max(lo,Math.round(v*20)/20));
   trajectory.addEventListener('pointerdown',e=>{
     if(!releaseLayout||view==='perspective'||releaseDrag)return;
