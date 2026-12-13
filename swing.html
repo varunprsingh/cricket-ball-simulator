@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111614">
+  <title>Cherry Lab — Swing Lab</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="swing.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><span class="logo">◉</span><strong>CHERRY<span class="accent">LAB</span></strong></div>
+    <nav class="lab-tabs" aria-label="Cricket physics lab"><a id="ballLink" href="index.html">Ball</a><a id="swingLink" href="swing.html">Swing</a><a id="pitchLink" href="swing.html?lab=pitch">Pitch</a><a id="spinLink" href="swing.html?lab=spin">Spin</a><a href="tactics.html">Tactics</a></nav>
+    <div class="live"><i></i> PHYSICS LAB</div>
+  </header>
+  <main class="swing-main">
+    <section class="intro">
+      <div class="eyebrow" id="labEyebrow">02 — THE PHYSICS OF SWING</div>
+      <h1 id="labHeading">See the ball <em>move through air.</em></h1>
+      <p id="labIntro">Explore a numerical 3D delivery trajectory and the difference between conventional and reverse swing.</p>
+    </section>
+    <div class="swing-workspace">
+      <section class="swing-stage" aria-label="Swing trajectory and airflow">
+        <div class="stage-toolbar">
+          <div><span class="eyebrow">DELIVERY TRAJECTORY</span><span id="regimeBadge" class="regime-badge">CONVENTIONAL</span></div>
+          <div class="view-switch" aria-label="Trajectory camera"><button data-view="perspective" aria-pressed="true">3D</button><button data-view="top" aria-pressed="false">Top</button><button data-view="side" aria-pressed="false">Side</button></div>
+        </div>
+        <div class="trajectory-wrap"><canvas id="trajectory" aria-label="Ball path on a cricket pitch, dashed no-swing reference, bounce marker"></canvas></div>
+        <div class="stage-footer"><div class="path-legend"><span><i class="red-line"></i> Simulated delivery</span><span><i class="ghost-line"></i><span id="referenceLabel">Still-air, no-swing reference</span></span></div><button id="bowl" class="primary">▶ Bowl delivery</button></div>
+        <div class="metrics" aria-label="Calculated delivery metrics">
+          <div><span id="metric1Label">SWING TO BOUNCE</span><strong id="swingMetric">—</strong></div>
+          <div><span id="metric2Label">PACE AT BATTER</span><strong id="paceMetric">—</strong></div>
+          <div><span id="metric3Label">REYNOLDS AT RELEASE</span><strong id="reMetric">—</strong></div>
+          <div><span id="metric4Label">RELEASE TO BATTER</span><strong id="timeMetric">—</strong></div>
+        </div>
+        <div class="flow-section">
+          <div class="flow-diagram"><canvas id="flow" aria-label="Illustrative airflow and wake around cricket ball"></canvas></div>
+          <div class="flow-explain"><div class="eyebrow">WHY IT MOVES</div><h2 id="flowTitle">Conventional swing</h2><p id="flowText">Unequal separation creates a sideways force.</p><small id="flowDetail">Schematic, not computed CFD.</small></div>
+        </div>
+      </section>
+      <aside class="controls swing-controls">
+        <div class="control-heading"><div><div class="eyebrow">DELIVERY PARAMETERS</div><h2>Configure a ball</h2></div><button id="resetSwing" class="icon-button" title="Reset delivery" aria-label="Reset delivery">↺</button></div>
+        <fieldset>
+          <legend>01 / BALL CONDITION</legend>
+          <label for="ball">Red ball type</label><select id="ball"><option value="dukes">Dukes</option><option value="sg">SG</option><option value="kookaburra">Kookaburra</option></select>
+          <label for="overs">Overs bowled <output id="oversValue">0 overs</output></label><input id="overs" type="range" min="0" max="120" step="1" value="0">
+          <div class="condition-readout"><span title="Bat wear is inherited from Ball Lab">Bat wear / over</span><div class="bat-summary"><output id="contactsMetric">3</output> · <output id="shotMetric">Mixed</output></div><span>Seam retained (model)</span><output id="retentionMetric">100%</output></div>
+        </fieldset>
+        <fieldset>
+          <legend>02 / RELEASE</legend>
+          <label for="pace">Release speed <output id="paceValue">125 km/h</output></label><input id="pace" type="range" min="50" max="160" step="1" value="125">
+          <label for="length">Requested bowling length</label><select id="length"><option value="yorker">Yorker</option><option value="full">Full length</option><option value="good">Good length</option><option value="short">Short length</option></select>
+          <div data-mode="swing"><label for="seam">Seam angle to pitch <output id="seamValue">+20°</output></label><input id="seam" type="range" min="-45" max="45" step="1" value="20"><div class="range-ends"><span>LEFT</span><span>RIGHT</span></div>
+          <label for="wind">Crosswind <output id="windValue">0 m/s</output></label><input id="wind" type="range" min="-6" max="6" step="0.5" value="0"><div class="range-ends"><span>TO LEFT</span><span>TO RIGHT</span></div></div>
+          <div data-mode="pitch spin" hidden><label for="pitch">Pitch surface</label><select id="pitch"><option value="balanced">Balanced</option><option value="hard">Hard / dry</option><option value="green">Grassy / firm</option><option value="dusty">Dry / dusty</option><option value="damp">Damp / soft</option></select></div>
+          <div data-mode="pitch" hidden><label for="seamHit">First impact contact</label><select id="seamHit"><option value="leather">Leather</option><option value="seam">Raised seam</option></select><label for="landingAngle">Seam landing angle <output id="landingAngleValue">+25°</output></label><input id="landingAngle" type="range" min="-60" max="60" step="1" value="25"><div class="range-ends"><span>KICK LEFT</span><span>KICK RIGHT</span></div></div>
+          <div data-mode="spin" hidden><label for="rpm">Spin rate <output id="rpmValue">1500 RPM</output></label><input id="rpm" type="range" min="0" max="2400" step="50" value="1500"><label for="spinAxis">Spin axis</label><select id="spinAxis"><option value="top">Topspin · dip</option><option value="back">Backspin · lift</option><option value="turnR">Horizontal axis · turn right</option><option value="turnL">Horizontal axis · turn left</option><option value="driftR">Vertical axis · drift right</option><option value="driftL">Vertical axis · drift left</option><option value="mixedR">Mixed · drift left / turn right</option><option value="mixedL">Mixed · drift right / turn left</option></select></div>
+        </fieldset>
+        <fieldset>
+          <legend>03 / EXPERIMENTS</legend>
+          <div class="preset-grid" id="presetGrid"><button data-preset="straight">Straight seam</button><button data-preset="new">New-ball swing</button><button data-preset="old">Old-ball reverse</button><button data-preset="wind">Crosswind</button></div>
+        </fieldset>
+        <details class="model-details"><summary>Model and limitations</summary><p id="modelExplanation">Standard air density, fixed upright seam, empirical coefficient interpolation, gravity, drag and crosswind. Pitch and seam wear parameters are illustrative and uncalibrated.</p><p><a href="https://doi.org/10.1017/flo.2024.4" target="_blank" rel="noopener noreferrer">Swing research</a> · <a href="https://shura.shu.ac.uk/2162/" target="_blank" rel="noopener noreferrer">Pitch impact research</a> · <a href="https://doi.org/10.3390/app10227990" target="_blank" rel="noopener noreferrer">Rotating ball aerodynamics</a></p></details>
+      </aside>
+    </div>
+    <footer>CHERRY LAB <span> / </span> Educational approximation; not a calibrated prediction of real deliveries. Axes in top/side plots may use different scales.</footer>
+  </main>
+  <script src="swing-physics.js"></script>
+  <script src="swing.js"></script>
+</body>
+</html>

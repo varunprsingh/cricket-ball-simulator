@@ -17,6 +17,7 @@ Open `http://localhost:8000`.
 ## Controls
 
 - Drag across the 3D viewport to orbit the ball; scroll to zoom.
+- Switch between Ball, Swing, Pitch and Spin Labs using the top navigation. Ball type, overs and bat-contact settings transfer across the physics labs. Tactics Lab has its own interactive match setup.
 - Spin or pause the ball, set its RPM, and choose a local rotation axis.
 - Toggle 0.1× slow motion to inspect high-speed rotation.
 - Select Dukes, SG, or Kookaburra. Switching ball types preserves overs, spin and camera settings for comparison.
@@ -30,6 +31,8 @@ Open `http://localhost:8000`.
 - `index.html` — interface and controls.
 - `style.css` — responsive dark studio layout.
 - `app.js` — WebGL mesh creation, procedural GLSL material, projection and rotation matrices, render loop, and interaction.
+- `swing.html`, `swing.css`, `swing.js` — interactive delivery analysis dashboard with 3D projected view, top/side views, animation and schematic airflow visualization.
+- `swing-physics.js` — dependency-free numerical trajectory engine; `swing-physics.test.js` — consistency checks runnable with `node swing-physics.test.js`.
 
 The ball is a tessellated sphere displaced around its equator to form a raised seam. The procedural fragment shader supplies leather grain, scuffing, a central join, and six staggered stitch rows. The material is fully generated in code. Ball condition uses overs bowled as an illustrative ageing proxy, applying different surface roughness to each hemisphere. Spin uses RPM-to-radians-per-second conversion and frame delta time. Motion and wear are illustrative; this is not a calibrated model of cricket-ball flight, deformation, reverse swing, or impact.
 
@@ -66,3 +69,32 @@ Construction references:
 - [Dukes production and hand stitching](https://www.dukescricket.com.au/dukes-production.htm)
 - [SG Test red leather ball](https://shop.teamsg.in/products/sg-test-red-leather-cricket-ball)
 - [Comparison of Test cricket balls, Indian Express](https://indianexpress.com/article/explained/three-of-a-kind-different-balls-used-in-test-cricket-5625340/)
+
+## Swing Lab (educational model)
+
+Swing Lab numerically integrates the 3D ball trajectory using gravity, an air-relative drag force and a signed lateral swing coefficient. The 20.12 m pitch uses a 1.55 m release position and a batter plane 18.90 m from the bowling stumps; the representative ball mass is 159 g and diameter 72 mm. The user selects pace, seam angle, bowling length, crosswind, ball type and overs. Bat-contact settings transfer from Ball Lab; returning restores them. Release elevation is solved by bisection to target the requested bounce location; a restitution, tangential friction impulse and residual damping model the bounce. The dashed path is the same release in still air with the lateral force removed.
+
+The coefficient interpolation is **not** a fitted predictive model. Published wind-tunnel literature reports conventional coefficients typically around +0.25 to +0.35 and reverse coefficients of smaller negative magnitude for a new ball, with considerable variation for old balls. The educational approximation allows a gradual Reynolds-number transition at a wear-dependent threshold and changes force direction relative to the seam. Age/brand and bat-wear factors are illustrative, not measured brand-specific values. Coefficient ranges guide the implementation but do not validate a delivery prediction. The airflow cartoon is a qualitative schematic, not a CFD calculation. Magnus and seam landing effects have separate experiments in Pitch and Spin Labs. Swing Lab isolates aerodynamic swing; all modules omit detailed turbulence, pitch measurements and exact on-field predictions.
+
+References: [Grimshaw, Briggs & Atkins, 2024](https://doi.org/10.1017/flo.2024.4); [Parekh, Chaplot & Mittal, 2024](https://doi.org/10.1017/jfm.2024.135); [MCC Laws of Cricket, Laws 4 and 6](https://www.lords.org/mcc/the-laws-of-cricket).
+
+## Pitch Lab
+
+Compare balanced, hard/dry, grassy/firm, dry/dusty and damp/soft surfaces using illustrative restitution, friction and deformation damping parameters. Select leather or raised-seam contact and a landing angle. A bounded rebound-heading rotation models seam deviation without adding horizontal energy. The dashed reference uses a balanced pitch and leather contact at the identical release. Metrics include height at the batter, pace retained through impact, post-bounce turn and pace at the batter. Presets demonstrate contrasts rather than representing individual grounds.
+
+## Spin Lab
+
+Vary RPM, release pace, length, pitch and the rotation axis. The model integrates the Magnus force in flight using the cross product of angular velocity and relative airflow, with a bounded illustrative lift coefficient. At bounce, the tangential impulse is limited by contact friction and changes both linear and angular velocity assuming a solid sphere. Seam swing is disabled to isolate spin. Drift and dip are measured at a common position just before either trajectory bounces, compared with the same release at zero spin. Turn is the horizontal heading change at first bounce. Topspin, backspin and mixed-axis presets demonstrate the interactions, not measured individual bowlers.
+
+## Tactics Lab
+
+Move nine fielders by dragging the field diagram or using the selected-fielder arrow controls. The bowler and wicketkeeper are fixed. Test attack, spin attack, T20I powerplay/death and ODI middle-over presets can be mirrored for a left-handed striker. Select format and over to check standard full-innings men's fielding placement restrictions (including the 30-yard restriction area, leg-side and behind-square limits); the boundary is an illustrative 66 m circle. Shot direction and distance provide a geometric nearest-fielder-to-lane metric, not an expected-runs or catch prediction. A shareable URL encodes the current formation and match situation. Rain-shortened innings, slow-over penalties and other match-specific rules are not covered. See [ICC playing conditions](https://www.icc-cricket.com/about/cricket/rules-and-regulations/playing-conditions).
+
+## Tests
+
+```sh
+node swing-physics.test.js
+node tactics-engine.test.js
+```
+
+The suites check numerical finiteness and bounce targets, symmetry, conventional/reverse swing, ageing and wind, pitch contrast, spin drift/dip/turn, field formations, left/right mirroring, restriction phases, and invalid geometry. These are model consistency checks, not empirical validation.

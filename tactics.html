@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#111614">
+  <title>Cherry Lab — Tactics Lab</title><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="swing.css"><link rel="stylesheet" href="tactics.css">
+</head>
+<body>
+  <header class="topbar"><div class="brand"><span class="logo">◉</span><strong>CHERRY<span class="accent">LAB</span></strong></div><nav class="lab-tabs" aria-label="Cricket physics lab"><a href="index.html">Ball</a><a href="swing.html">Swing</a><a href="swing.html?lab=pitch">Pitch</a><a href="swing.html?lab=spin">Spin</a><a class="active" aria-current="page" href="tactics.html">Tactics</a></nav><div class="live"><i></i> TACTICS LAB</div></header>
+  <main class="swing-main tactics-main">
+    <section class="intro"><div class="eyebrow">05 — FIELD PLACEMENT</div><h1>Think like <em>the captain.</em></h1><p>Move nine fielders, check placement restrictions and explore the geometric shot lanes.</p></section>
+    <div class="swing-workspace tactics-workspace">
+      <section class="swing-stage"><div class="stage-toolbar"><div><span class="eyebrow">FIELD PLAN</span><span class="regime-badge" id="legalBadge">PLACEMENT OK</span></div><button id="copyField" class="mini-button">Share plan</button></div>
+        <div class="field-wrap"><canvas id="field" tabindex="0" aria-label="Cricket field, nine movable fielders. Drag a fielder or select one and use arrow keys."></canvas></div>
+        <div class="stage-footer"><div class="path-legend"><span><i class="fielder-key"></i> Fielder</span><span><i class="ghost-line"></i> 30-yard restriction area</span><span><i class="shot-key"></i> Shot lane</span></div><span id="selectedLabel" class="eyebrow">F1 · FIRST SLIP</span></div>
+        <div class="metrics"><div><span>OUTSIDE RING</span><strong id="outsideMetric">—</strong></div><div><span>LEG SIDE</span><strong id="legMetric">—</strong></div><div><span>BEHIND LEG</span><strong id="behindMetric">—</strong></div><div><span>NEAREST TO SHOT</span><strong id="gapMetric">—</strong></div></div>
+        <div id="fieldWarnings" class="field-warnings" aria-live="polite"></div>
+      </section>
+      <aside class="controls swing-controls tactics-controls"><div class="control-heading"><div><div class="eyebrow">FIELD PARAMETERS</div><h2>Set the field</h2></div><button id="resetField" class="icon-button" aria-label="Reset field" title="Reset field">↺</button></div>
+        <fieldset><legend>01 / MATCH SITUATION</legend><div class="tactics-pair"><div><label for="format">Format</label><select id="format"><option value="test">Test</option><option value="odi">ODI</option><option value="t20">T20I</option></select></div><div><label for="hand">Striker</label><select id="hand"><option value="right">Right-handed</option><option value="left">Left-handed</option></select></div></div><label for="over">Over <output id="overValue">12</output></label><input id="over" type="range" min="1" max="120" step="1" value="12"></fieldset>
+        <fieldset><legend>02 / FIELD PRESETS</legend><div class="preset-grid"><button data-field="attack">Test attack</button><button data-field="spin">Spin attack</button><button data-field="powerplay">T20 powerplay</button><button data-field="death">T20 death</button><button data-field="balanced">ODI middle</button></div></fieldset>
+        <fieldset><legend>03 / SHOT LANE</legend><label for="shotAngle">Direction <output id="shotAngleValue">45° off</output></label><input id="shotAngle" type="range" min="-180" max="180" step="5" value="45"><div class="range-ends"><span>LEG</span><span>OFF</span></div><label for="shotDistance">Shot distance <output id="shotDistanceValue">45 m</output></label><input id="shotDistance" type="range" min="5" max="80" step="1" value="45"></fieldset>
+        <fieldset><legend>04 / FIELDER</legend><label for="fielderSelect">Selected fielder</label><select id="fielderSelect"></select><div class="nudge-grid"><button data-move="up" aria-label="Move up">↑</button><button data-move="left" aria-label="Move left">←</button><button data-move="down" aria-label="Move down">↓</button><button data-move="right" aria-label="Move right">→</button></div></fieldset>
+        <details class="model-details"><summary>Rules and limitations</summary><p>Drag fielders or use the arrow controls. Share creates a link to the current formation. Nearest distance to the shot lane is geometric, not a catch or run probability.</p><p>Checks standard full-innings men's Test, ODI and T20I restrictions for movable fielders; bowler and keeper are fixed. Assumes a 66 m circular boundary. Does not cover rain-shortened games, slow-over penalties, player bodies or all match laws.</p><p><a href="https://www.icc-cricket.com/about/cricket/rules-and-regulations/playing-conditions" target="_blank" rel="noopener noreferrer">ICC playing conditions</a></p></details>
+      </aside>
+    </div><footer>CHERRY LAB <span> / </span> Educational field planner; not an umpiring decision or match prediction.</footer>
+  </main><script src="tactics-engine.js"></script><script src="tactics.js"></script>
+</body></html>

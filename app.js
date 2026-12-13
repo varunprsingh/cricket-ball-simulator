@@ -22,6 +22,14 @@
     overs: 0, batHits: 3, batPower: 'mixed', light: 100, zoom: 100, yaw: -0.28, pitch: 0.18, spin: 0 };
   const defaults = { ...state };
   const BAT_POWER={defensive:.55,mixed:1,attacking:1.65};
+  // Restore ball settings when navigating back from Swing Lab.
+  if (typeof URLSearchParams !== 'undefined' && window.location) {
+    const q=new URLSearchParams(window.location.search);
+    if (Object.hasOwn(BALL_PROFILES,q.get('ball'))) state.ballType=q.get('ball');
+    if (q.has('overs') && Number.isFinite(+q.get('overs'))) state.overs=Math.min(120,Math.max(0,+q.get('overs')));
+    if (q.has('batHits') && Number.isFinite(+q.get('batHits'))) state.batHits=Math.min(6,Math.max(0,+q.get('batHits')));
+    if (Object.hasOwn(BAT_POWER,q.get('batPower'))) state.batPower=q.get('batPower');
+  }
   // Cumulative contact-weighted visual damage proxy, not measured impact energy.
   const batDose=()=>1-Math.exp(-state.overs*state.batHits*BAT_POWER[state.batPower]/260);
   const gl = canvas.getContext('webgl2', { alpha: true, antialias: true, premultipliedAlpha: false });
@@ -325,6 +333,11 @@
     $('batTotal').value=String(state.overs*state.batHits);
     $('seamCondition').value=seamLoss<.13?(profile.machineOuter?'Low / intact':'Raised'):seamLoss<.30?'Wearing':seamLoss<.50?'Rounded':'Flattened';
     $('threadCondition').value=threadAge<.12?'Fresh':threadAge<.38?'Discoloured':threadAge<.55?'Abraded':'Frayed';
+    // The selected physical condition becomes the starting scenario in Swing Lab.
+    if(typeof URLSearchParams!=='undefined'){
+      const params={ball:state.ballType,overs:String(state.overs),batHits:String(state.batHits),batPower:state.batPower};
+      for(const lab of ['swing','pitch','spin'])$(lab+'Link').href='swing.html?'+new URLSearchParams({...params,lab}).toString();
+    }
   }
   function setRange(name,value){state[name]=Number(value);$(name).value=state[name];$(name+'Value').value=state[name]+bindings[name];if(name==='overs'||name==='batHits')syncCondition();dirty=true;}
   for(const name of Object.keys(bindings)) $(name).addEventListener('input',e=>setRange(name,e.target.value));
@@ -347,5 +360,5 @@
   for(const event of ['pointerup','pointercancel','lostpointercapture']) canvas.addEventListener(event,e=>{if(pointer?.id===e.pointerId)pointer=null;});
   canvas.addEventListener('wheel',e=>{e.preventDefault();state.zoom=Math.round(clamp(state.zoom-e.deltaY*.06,70,145));dirty=true;},{passive:false});
   canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();cancelAnimationFrame(frameId);fail('Graphics context lost. Reload the page to restore the simulator.');});
-  syncButtons();frameId=requestAnimationFrame(render);
+  for(const name of Object.keys(bindings))setRange(name,state[name]);$('ballType').value=state.ballType;$('batPower').value=state.batPower;syncCondition();syncButtons();frameId=requestAnimationFrame(render);
 })();
